@@ -2,6 +2,7 @@
 
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useOfflineGuard } from "@/components/ui/use-offline-guard";
 import { reportListing } from "@/lib/reports/actions";
 import { MAX_REPORT_DETAILS, REPORT_REASONS, type ReportState } from "@/lib/reports/reasons";
 
@@ -10,10 +11,12 @@ export function ReportListing({ itemId }: { itemId: string }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState<ReportState, FormData>(reportListing, {});
+  const { offlineError, guard } = useOfflineGuard();
+  const error = offlineError ?? state.error;
 
   if (state.sent) {
     return (
-      <p role="status" className="rounded-lg bg-ok-wash px-4 py-3 text-sm">
+      <p role="status" className="rounded-card bg-ok-wash px-4 py-3 text-sm">
         Thanks. GearLoop will check this listing. Don&apos;t pay or share your number outside GearLoop meanwhile.
       </p>
     );
@@ -33,7 +36,7 @@ export function ReportListing({ itemId }: { itemId: string }) {
   }
 
   return (
-    <form action={action} aria-labelledby={`${id}-title`} className="rounded-xl border border-rule p-4">
+    <form action={action} onSubmit={guard} aria-labelledby={`${id}-title`} className="rounded-card border border-rule p-4">
       <h2 id={`${id}-title`} className="font-semibold">
         Report this listing
       </h2>
@@ -64,11 +67,11 @@ export function ReportListing({ itemId }: { itemId: string }) {
         rows={3}
         maxLength={MAX_REPORT_DETAILS}
         defaultValue={state.values?.details}
-        className="mt-1 w-full rounded-xl border border-rule bg-card px-3 py-2 text-sm focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
+        className="mt-1 w-full rounded-input border border-rule bg-card px-3 py-2 text-sm focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
       />
-      {state.error && (
-        <p role="alert" className="mt-2 text-sm text-booked">
-          {state.error}
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-booked-ink">
+          {error}
         </p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2">

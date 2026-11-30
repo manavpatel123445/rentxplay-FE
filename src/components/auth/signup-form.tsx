@@ -7,7 +7,8 @@ import { PASSWORD_MIN } from "@/lib/auth/validate";
 import { cn } from "@/lib/cn";
 import { useAuthPreview } from "./auth-preview";
 import { SubmitButton } from "./submit-button";
-import { PasswordToggle, TextField } from "./text-field";
+import { useOfflineGuard } from "@/components/ui/use-offline-guard";
+import { FormError, PasswordToggle, TextField } from "./text-field";
 
 /** S04 sign up: just email and password, with live password rules. Name and mobile come later. */
 export function SignupForm({ next }: { next: string }) {
@@ -16,6 +17,7 @@ export function SignupForm({ next }: { next: string }) {
   const [password, setPassword] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   const preview = useAuthPreview();
+  const { offlineError, guard } = useOfflineGuard();
 
   useEffect(() => {
     formRef.current?.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus();
@@ -27,7 +29,7 @@ export function SignupForm({ next }: { next: string }) {
   ];
 
   return (
-    <form ref={formRef} action={action} noValidate className="mt-8 space-y-5">
+    <form ref={formRef} action={action} onSubmit={guard} noValidate className="mt-8 space-y-5">
       <input type="hidden" name="next" value={next} />
       <TextField
         id="email"
@@ -55,11 +57,11 @@ export function SignupForm({ next }: { next: string }) {
         hint={
           <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Password rules">
             {rules.map((rule) => (
-              <li key={rule.text} className={cn("flex items-center gap-1.5 transition-colors", rule.ok && "text-ok")}>
+              <li key={rule.text} className={cn("flex items-center gap-1.5 transition-colors", rule.ok && "text-ok-ink")}>
                 <span
                   className={cn(
                     "grid size-4 place-items-center rounded-full border transition-colors",
-                    rule.ok ? "border-ok bg-ok text-white" : "border-rule",
+                    rule.ok ? "border-ok bg-ok text-card" : "border-rule",
                   )}
                 >
                   {rule.ok && <CheckIcon className="size-3" strokeWidth={3} />}
@@ -72,6 +74,7 @@ export function SignupForm({ next }: { next: string }) {
         }
         required
       />
+      <FormError message={offlineError ?? state.formError} />
       <SubmitButton pending={pending} pendingLabel="Creating your account…">
         Create account
       </SubmitButton>

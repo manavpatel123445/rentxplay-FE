@@ -20,7 +20,8 @@ function initialRange(item: Item, from: string | null, to: string | null, today:
 
 /**
  * S03 booking panel, shaped as a handover slip: calendar, pickup or delivery, live total.
- * Logged out, the button sends people to log in and back here with their dates and handover kept.
+ * Logged out, the button sends people to log in and back here (?resume=1#book) with their dates and
+ * handover kept; the panel then says so. Pressing it without dates says what to pick instead of doing nothing.
  */
 export function BookingPanel({ item, loggedIn }: { item: Item; loggedIn: boolean }) {
   const id = useId();
@@ -31,6 +32,10 @@ export function BookingPanel({ item, loggedIn }: { item: Item; loggedIn: boolean
   const [range, setRange] = useState<Range>({ from: null, to: null });
   const [dropped, setDropped] = useState(false);
   const [handover, setHandover] = useState<Handover>("pickup");
+  /** Just came back from logging in to book. */
+  const [resumed, setResumed] = useState(false);
+  /** Why "Request" didn't go ahead, e.g. no return day yet. */
+  const [nudge, setNudge] = useState<string | null>(null);
 
   // "Today" depends on the viewer's clock, so it is read after mount, never during prerender.
   useEffect(() => {
@@ -41,16 +46,31 @@ export function BookingPanel({ item, loggedIn }: { item: Item; loggedIn: boolean
     setRange(init.range);
     setDropped(init.dropped);
     if (params.get("handover") === "delivery" && item.deliveryFee !== null) setHandover("delivery");
-  }, [item, params]);
+    setResumed(loggedIn && params.get("resume") === "1");
+  }, [item, params, loggedIn]);
+
+  // The panel streams in after the page, so a #book link (back from logging in, or shared) lands
+  // before it exists. Scroll to it once it is here.
+  useEffect(() => {
+    if (window.location.hash === "#book") document.getElementById("book")?.scrollIntoView({ block: "start" });
+  }, []);
 
   const days = range.from && range.to ? rentalDays(range.from, range.to) : null;
   const q = days ? quote(item, days, handover) : null;
   const canDeliver = item.deliveryFee !== null;
 
   function request() {
-    if (!q || !range.from || !range.to) return;
+    if (!range.from) {
+      setNudge("Pick your pickup day in the calendar first.");
+      return;
+    }
+    if (!range.to || !q) {
+      setNudge(`Now pick your return day. You picked ${formatShortDate(range.from)} for pickup.`);
+      return;
+    }
+    setNudge(null);
     if (!loggedIn) {
-      const back = `/items/${item.id}?from=${range.from}&to=${range.to}&handover=${handover}`;
+      const back = `/items/${item.id}?from=${range.from}&to=${range.to}&handover=${handover}&resume=1#book`;
       router.push(`/login?next=${encodeURIComponent(back)}`);
       return;
     }
@@ -63,13 +83,21 @@ export function BookingPanel({ item, loggedIn }: { item: Item; loggedIn: boolean
       <div className="tag-v relative bg-card px-5 pt-9 pb-5">
         <span className="tag-hole left-1/2 top-3 -translate-x-1/2" aria-hidden />
         <h2 id={`${id}-title`}>
-          <span className="type-condensed text-3xl font-extrabold">{formatINR(item.prices.oneDay)}</span>
+          <span className="type-price text-3xl">{formatINR(item.prices.oneDay)}</span>
           <span className="text-sm text-ink-soft"> a day, less for longer rentals</span>
         </h2>
 
         {dropped && (
-          <p className="mt-3 rounded-lg bg-tag-wash px-3 py-2 text-sm">
-            Your search dates aren&apos;t free for this item. Pick new ones below.
+          <p role="alert" className="mt-3 rounded-card bg-tag-wash px-3 py-2 text-sm">
+            {resumed
+              ? "The dates you picked stopped being free while you were logging in. Pick new ones below."
+              : "Your search dates aren't free for this item. Pick new ones below."}
+          </p>
+        )}
+        {resumed && !dropped && q && (
+          <p role="status" className="mt-3 rounded-card bg-ok-wash px-3 py-2 text-sm">
+            <span className="font-semibold text-ok-ink">You&apos;re logged in.</span> Your dates and how you get it are
+            kept. Check the total, then send your request.
           </p>
         )}
 
@@ -82,13 +110,15 @@ export function BookingPanel({ item, loggedIn }: { item: Item; loggedIn: boolean
                 setRange(r);
                 setDropped(false);
                 setCheckoutSoon(false);
+                setResumed(false);
+                setNudge(null);
               }}
               unavailable={item.unavailable}
               minDays={item.minDays}
               maxDays={item.maxDays}
             />
           ) : (
-            <div className="h-80 animate-pulse rounded-lg bg-plate" aria-label="Loading calendar" />
+            <div className="h-80 animate-pulse rounded-card bg-plate" aria-label="Loading calendar" />
           )}
         </div>
 
@@ -137,24 +167,29 @@ export function BookingPanel({ item, loggedIn }: { item: Item; loggedIn: boolean
               <div className="flex justify-between">
                 <dt className="text-ink-soft">Deposit</dt>
                 <dd>
-                  {formatINR(q.deposit)} <span className="text-xs font-semibold text-ok">comes back</span>
+                  {formatINR(q.deposit)} <span className="text-xs font-semibold text-ok-ink">comes back</span>
                 </dd>
               </div>
               <div className="flex items-baseline justify-between border-t border-rule pt-2 font-semibold">
                 <dt>Total to pay</dt>
-                <dd className="type-condensed text-2xl font-extrabold">{formatINR(q.total)}</dd>
+                <dd className="type-price text-2xl">{formatINR(q.total)}</dd>
               </div>
             </dl>
           )}
         </div>
 
-        <Button size="lg" className="mt-4 w-full" disabled={!q} onClick={request}>
+        {nudge && (
+          <p role="alert" className="mt-4 rounded-card bg-booked-wash px-3 py-2 text-sm text-booked-ink">
+            {nudge}
+          </p>
+        )}
+        <Button size="lg" className="mt-4 w-full" onClick={request}>
           {q && range.from && range.to
             ? `${loggedIn ? "Request" : "Log in to request"} ${formatShortDate(range.from)} to ${formatShortDate(range.to)}`
             : "Request booking"}
         </Button>
         {checkoutSoon && (
-          <p role="status" className="mt-3 rounded-lg bg-action-wash px-3 py-2 text-sm">
+          <p role="status" className="mt-3 rounded-card bg-action-wash px-3 py-2 text-sm">
             Booking requests open in the next update. Your dates and total are ready for when they do.
           </p>
         )}

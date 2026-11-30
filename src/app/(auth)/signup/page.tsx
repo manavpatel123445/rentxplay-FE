@@ -3,8 +3,10 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthHeading, DemoNote } from "@/components/auth/auth-heading";
 import { FormSkeleton } from "@/components/auth/form-skeleton";
+import { LoginReasonNote } from "@/components/auth/login-reason-note";
 import { SignupForm } from "@/components/auth/signup-form";
 import { getSession } from "@/lib/auth/session";
+import { loginReason } from "@/lib/auth/reason";
 import { safeNext } from "@/lib/auth/validate";
 
 export const metadata: Metadata = { title: "Create account", robots: { index: false } };
@@ -25,5 +27,11 @@ async function Gate({ searchParams }: { searchParams: PageProps<"/signup">["sear
   const [user, params] = await Promise.all([getSession(), searchParams]);
   const next = safeNext(params.next);
   if (user) redirect(next);
-  return <SignupForm next={next} />;
+  const reason = loginReason(next);
+  return (
+    <>
+      {reason && <LoginReasonNote reason={reason} mode="signup" />}
+      <SignupForm next={next} />
+    </>
+  );
 }

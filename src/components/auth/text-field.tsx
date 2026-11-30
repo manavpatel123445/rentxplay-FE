@@ -31,7 +31,7 @@ export function TextField({ id, label, error, hint, leading, trailing, className
       </label>
       <div
         className={cn(
-          "mt-1.5 flex h-14 items-center rounded-2xl border bg-card transition-[border-color,box-shadow] duration-150 focus-within:ring-4",
+          "mt-1.5 flex h-14 items-center rounded-input border bg-card transition-[border-color,box-shadow] duration-150 focus-within:ring-4",
           error
             ? "border-booked focus-within:border-booked focus-within:ring-booked/15"
             : "border-rule hover:border-ink-soft focus-within:border-action focus-within:ring-action/15",
@@ -43,7 +43,7 @@ export function TextField({ id, label, error, hint, leading, trailing, className
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           // The wrapper draws the focus ring; `!` beats the global :focus-visible outline.
-          className="h-full min-w-0 flex-1 rounded-2xl bg-transparent px-4 text-base text-ink outline-none placeholder:text-ink-soft/60 focus-visible:outline-none!"
+          className="h-full min-w-0 flex-1 rounded-input bg-transparent px-4 text-base text-ink outline-none placeholder:text-ink-soft/60 focus-visible:outline-none!"
           {...input}
         />
         {trailing}
@@ -57,7 +57,7 @@ export function TextField({ id, label, error, hint, leading, trailing, className
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="mt-1.5 text-sm font-medium text-booked"
+            className="mt-1.5 text-sm font-medium text-booked-ink"
           >
             {error}
           </motion.p>
@@ -72,6 +72,16 @@ export function TextField({ id, label, error, hint, leading, trailing, className
   );
 }
 
+/** An error about the whole form (offline, or the request failed), shown above the submit button. */
+export function FormError({ message }: { message: string | null | undefined }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className="rounded-card bg-booked-wash px-4 py-3 text-sm font-medium text-booked-ink">
+      {message}
+    </p>
+  );
+}
+
 /** A password field with a show/hide button. */
 export function PasswordToggle({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
   return (
@@ -79,7 +89,7 @@ export function PasswordToggle({ shown, onToggle }: { shown: boolean; onToggle: 
       type="button"
       onClick={onToggle}
       aria-pressed={shown}
-      className="mr-2 h-10 shrink-0 rounded-xl px-3 text-sm font-semibold text-action hover:bg-action-wash"
+      className="mr-2 h-10 shrink-0 rounded-full px-3 text-sm font-semibold text-action hover:bg-action-wash"
     >
       {shown ? "Hide" : "Show"}
     </button>
