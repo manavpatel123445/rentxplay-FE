@@ -26,8 +26,8 @@ export function ReviewTag({
         />
         <p aria-label={`${review.rating} out of 5 stars`}>
           <span aria-hidden>{"★".repeat(review.rating)}</span>
-          <span aria-hidden className="text-rule">
-            {"★".repeat(5 - review.rating)}
+          <span aria-hidden className="text-ink-soft">
+            {"☆".repeat(5 - review.rating)}
           </span>
         </p>
         <blockquote className="mt-3 flex-1 leading-snug">

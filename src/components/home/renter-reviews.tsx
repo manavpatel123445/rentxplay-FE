@@ -19,8 +19,8 @@ export function RenterReviews({ reviews }: { reviews: ReviewCard[] }) {
       <figure className="mt-10 max-w-4xl">
         <p className="text-lg" aria-label={`${lead.rating} out of 5 stars`}>
           <span aria-hidden>{"★".repeat(lead.rating)}</span>
-          <span aria-hidden className="text-rule">
-            {"★".repeat(5 - lead.rating)}
+          <span aria-hidden className="text-ink-soft">
+            {"☆".repeat(5 - lead.rating)}
           </span>
         </p>
         <blockquote className="type-semi mt-3 text-[clamp(1.875rem,4.5vw,3.25rem)] leading-[1.05] font-extrabold">

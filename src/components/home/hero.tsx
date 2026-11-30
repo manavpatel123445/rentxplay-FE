@@ -2,6 +2,7 @@
 
 import { useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
+import { AreaMap } from "@/components/search/area-map";
 import { HeroSearch, type Suggestion } from "@/components/search/hero-search";
 import { HeroTag } from "./hero-tag";
 import { PromiseTicket } from "./promise-ticket";
@@ -73,6 +74,21 @@ export function Hero({
         </div>
 
         <HeroTag item={featured} eager={index === 0} onHoverChange={setOnTag} />
+      </div>
+
+      {/* Where the gear is: each area links to its search results. */}
+      <div className="mt-12 grid gap-5 lg:mt-16 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-center lg:gap-10">
+        <div>
+          <h2 className="type-semi text-2xl font-extrabold">
+            Gear in {areas.length} areas of {city}
+          </h2>
+          <p className="mt-2 text-ink-soft">Tap an area to see what people lend there.</p>
+        </div>
+        <AreaMap
+          areas={areas}
+          hrefFor={(name) => `/search?area=${encodeURIComponent(name)}`}
+          className="aspect-[4/3] w-full sm:aspect-[2/1] lg:aspect-[5/2]"
+        />
       </div>
     </section>
   );

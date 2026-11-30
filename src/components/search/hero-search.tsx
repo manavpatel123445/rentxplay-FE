@@ -10,6 +10,7 @@ import { ArrowIcon, CalendarIcon, LocateIcon, PinIcon, SearchIcon } from "@/comp
 import { cn } from "@/lib/cn";
 import { localTodayISO } from "@/lib/dates";
 import { formatINR, formatShortDate } from "@/lib/format";
+import { AreaMap } from "./area-map";
 import { useLocationArea, type LocateStatus } from "./use-location-area";
 
 /** What the search box needs to know about an item. Comes from the server (later: GET /items). */
@@ -417,7 +418,7 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
             aria-label="Choose an area"
             {...panelMotion}
             style={{ originY: 0 }}
-            className="absolute inset-x-0 top-full z-30 mt-2 rounded-card border border-rule bg-card p-2 sm:left-auto sm:w-80"
+            className="absolute inset-x-0 top-full z-30 mt-2 rounded-card border border-rule bg-card p-2 sm:left-auto sm:w-[26rem]"
           >
             <button
               type="button"
@@ -445,8 +446,16 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
                 </span>
               </span>
             </button>
-            <p className="mt-1 border-t border-rule px-3 pt-3 pb-1 text-xs font-semibold text-ink-soft">Areas of {city}</p>
-            <motion.ul variants={list} initial="hidden" animate="shown" className="max-h-80 overflow-y-auto">
+            <p className="mt-1 border-t border-rule px-3 pt-3 pb-2 text-xs font-semibold text-ink-soft">Areas of {city}</p>
+            {/* The same areas on a drawn map; the list below stays for "Anywhere" and screen readers. */}
+            <AreaMap
+              areas={areas}
+              selected={area}
+              nearYou={nearYou}
+              onSelect={(name) => chooseArea(name)}
+              className="mx-1 mb-2 aspect-[4/3]"
+            />
+            <motion.ul variants={list} initial="hidden" animate="shown" className="max-h-56 overflow-y-auto">
               {[{ name: null, count: suggestions.length }, ...areas].map((a) => {
                 const selected = area === a.name;
                 return (
