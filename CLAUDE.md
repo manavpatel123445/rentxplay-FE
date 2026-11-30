@@ -17,6 +17,8 @@ npm run build    # also validates Cache Components rules
 
 Run lint + `tsc` before saying a change is done; run `build` after touching routes, `params`, `searchParams` or caching.
 
+CI (`.github/workflows/ci.yml`) runs `next typegen`, lint, `tsc` and `build` on every push to dev, staging and main and on every pull request, with the Node version in `.nvmrc`.
+
 ## Stack and Next.js 16 rules
 
 - Next.js 16 App Router, React 19, TypeScript strict, Tailwind CSS 4 (tokens in `src/app/globals.css` `@theme`, no `tailwind.config`).
