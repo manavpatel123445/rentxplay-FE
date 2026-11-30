@@ -182,7 +182,7 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
       }}
       className="relative"
     >
-      <div className="flex flex-col gap-1 rounded-[28px] border-2 border-ink bg-card p-2 transition-[border-color,box-shadow] duration-200 focus-within:border-action focus-within:ring-4 focus-within:ring-action/15 sm:flex-row sm:items-center sm:rounded-full sm:pl-5">
+      <div className="flex flex-col gap-1 rounded-input border-2 border-ink bg-card p-2 transition-[border-color,box-shadow] duration-200 focus-within:border-action focus-within:ring-4 focus-within:ring-action/15 sm:flex-row sm:items-center sm:pl-5">
         <div
           // A click on the icon or the padding still puts the cursor in the field.
           onMouseDown={(event) => {
@@ -291,7 +291,13 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
             <CalendarIcon className="size-5 shrink-0 text-ink-soft" />
             <span className="min-w-0 leading-tight">
               <span className="block text-xs text-ink-soft">Dates</span>
-              <span className={cn("block truncate text-sm font-semibold", !dates && !range.from && "text-ink-soft")}>
+              {/* Chosen dates read like a stamped ticket; "Add dates" stays in the body font. */}
+              <span
+                className={cn(
+                  "block truncate text-sm font-semibold",
+                  dates || range.from ? "font-mono" : "text-ink-soft",
+                )}
+              >
                 {datesLabel}
               </span>
             </span>
@@ -299,7 +305,7 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
           <motion.button
             type="submit"
             whileTap={{ scale: 0.95 }}
-            className="inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-action px-6 font-semibold text-white transition-colors hover:bg-action-dark sm:w-auto"
+            className="inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-action px-6 font-semibold text-card transition-colors hover:bg-action-dark sm:w-auto"
           >
             <SearchIcon className="size-5 sm:hidden" />
             Search
@@ -318,7 +324,7 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
             key="suggest"
             {...panelMotion}
             style={{ originY: 0 }}
-            className="absolute inset-x-0 top-full z-30 mt-2 rounded-[28px] border border-rule bg-card p-2"
+            className="absolute inset-x-0 top-full z-30 mt-2 rounded-card border border-rule bg-card p-2"
           >
             <p className="px-3 pt-2 pb-1 text-xs font-semibold text-ink-soft">
               {q ? (matches.length ? "Items" : `No item names match “${query.trim()}”`) : "Popular right now"}
@@ -341,9 +347,9 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
                   variants={row}
                   onMouseEnter={() => setActive(index)}
                   onClick={close}
-                  className={cn("flex items-center gap-3 rounded-2xl px-2 py-2", active === index && "bg-plate")}
+                  className={cn("flex items-center gap-3 rounded-card px-2 py-2", active === index && "bg-plate")}
                 >
-                  <span className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-plate">
+                  <span className="relative size-12 shrink-0 overflow-hidden rounded-card bg-plate">
                     <Image src={`/items/${s.id}.svg`} alt="" fill unoptimized sizes="48px" className="object-cover" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -355,7 +361,7 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
                     </span>
                   </span>
                   <span className="shrink-0 text-right text-sm">
-                    <span className="type-condensed text-lg font-extrabold">{formatINR(s.dayPrice)}</span>
+                    <span className="type-price text-lg">{formatINR(s.dayPrice)}</span>
                     <span className="text-ink-soft"> a day</span>
                   </span>
                 </MotionLink>
@@ -370,11 +376,11 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
                   onMouseEnter={() => setActive(matches.length)}
                   onClick={close}
                   className={cn(
-                    "flex items-center gap-3 rounded-2xl px-2 py-2 text-action",
+                    "flex items-center gap-3 rounded-card px-2 py-2 text-action",
                     active === matches.length && "bg-action-wash",
                   )}
                 >
-                  <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-action-wash">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-card bg-action-wash">
                     <SearchIcon className="size-5" />
                   </span>
                   <span className="flex-1 font-semibold">Search everything for “{query.trim()}”</span>
@@ -411,14 +417,14 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
             aria-label="Choose an area"
             {...panelMotion}
             style={{ originY: 0 }}
-            className="absolute inset-x-0 top-full z-30 mt-2 rounded-[28px] border border-rule bg-card p-2 sm:left-auto sm:w-80"
+            className="absolute inset-x-0 top-full z-30 mt-2 rounded-card border border-rule bg-card p-2 sm:left-auto sm:w-80"
           >
             <button
               type="button"
               onClick={locateMe}
               disabled={locateStatus === "locating"}
               aria-describedby={`${id}-locate-note`}
-              className="flex w-full items-start gap-3 rounded-2xl px-3 py-2.5 text-left text-action hover:bg-action-wash disabled:cursor-wait"
+              className="flex w-full items-start gap-3 rounded-card px-3 py-2.5 text-left text-action hover:bg-action-wash disabled:cursor-wait"
             >
               <LocateIcon
                 className={cn("mt-0.5 size-5 shrink-0", locateStatus === "locating" && "animate-pulse motion-reduce:animate-none")}
@@ -431,7 +437,7 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
                   className={cn(
                     "block text-xs",
                     locateStatus === "denied" || locateStatus === "outside" || locateStatus === "unavailable"
-                      ? "text-booked"
+                      ? "text-booked-ink"
                       : "text-ink-soft",
                   )}
                 >
@@ -450,14 +456,14 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
                       aria-pressed={selected}
                       onClick={() => chooseArea(a.name)}
                       className={cn(
-                        "flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-plate",
+                        "flex w-full items-center justify-between gap-3 rounded-card px-3 py-2.5 text-left hover:bg-plate",
                         selected && "bg-action-wash font-semibold text-action hover:bg-action-wash",
                       )}
                     >
                       <span className="flex items-center gap-2">
                         {a.name ?? `Anywhere in ${city}`}
                         {a.name && a.name === nearYou && (
-                          <span className="rounded-full bg-ok-wash px-2 py-0.5 text-xs font-semibold text-ok">Near you</span>
+                          <span className="rounded-full bg-ok-wash px-2 py-0.5 text-xs font-semibold text-ok-ink">Near you</span>
                         )}
                       </span>
                       <span className="shrink-0 text-sm font-normal text-ink-soft">
@@ -479,7 +485,7 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
             aria-label="Pickup and return dates"
             {...panelMotion}
             style={{ originY: 0 }}
-            className="absolute inset-x-0 top-full z-30 mt-2 rounded-[28px] border border-rule bg-card p-4 sm:left-auto sm:w-[360px]"
+            className="absolute inset-x-0 top-full z-30 mt-2 rounded-card border border-rule bg-card p-4 sm:left-auto sm:w-[360px]"
           >
             <RangeCalendar
               today={today}
@@ -515,7 +521,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
   return (
     <>
       {text.slice(0, at)}
-      <mark className="rounded bg-tag-wash text-ink">{text.slice(at, at + query.length)}</mark>
+      <mark className="rounded-card bg-tag-wash text-ink">{text.slice(at, at + query.length)}</mark>
       {text.slice(at + query.length)}
     </>
   );

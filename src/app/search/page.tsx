@@ -100,12 +100,12 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
       />
 
       {pastDates && (
-        <p role="alert" className="mt-3 rounded-lg bg-booked-wash px-3 py-2 text-sm text-booked">
+        <p role="alert" className="mt-3 rounded-card bg-booked-wash px-3 py-2 text-sm text-booked-ink">
           The pickup date has passed, so these results ignore your dates. Pick today or a later day.
         </p>
       )}
       {badDates && (
-        <p role="alert" className="mt-3 rounded-lg bg-booked-wash px-3 py-2 text-sm text-booked">
+        <p role="alert" className="mt-3 rounded-card bg-booked-wash px-3 py-2 text-sm text-booked-ink">
           The return date must be after the pickup date, so these results ignore your dates.
         </p>
       )}
@@ -119,8 +119,9 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
       )}
       {dates && (
         <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <span className="rounded-full bg-ok-wash px-3 py-1 font-semibold text-ok">
-            Free {formatShortDate(dates.from)} to {formatShortDate(dates.to)}
+          <span className="rounded-full bg-ok-wash px-3 py-1 font-semibold text-ok-ink">
+            Free <span className="font-mono">{formatShortDate(dates.from)}</span> to{" "}
+            <span className="font-mono">{formatShortDate(dates.to)}</span>
           </span>
           <Link
             href={hrefWith(params, { from: undefined, to: undefined })}
@@ -171,7 +172,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
               scroll={false}
               aria-current={sort === s.value ? "true" : undefined}
               className={cn(
-                "rounded-lg px-2.5 py-1",
+                "rounded-full px-3 py-1",
                 sort === s.value ? "bg-plate font-semibold text-ink" : "text-ink-soft hover:text-ink",
               )}
             >
@@ -188,7 +189,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
           ))}
         </div>
       ) : (
-        <div className="mt-10 rounded-xl border border-dashed border-rule p-10 text-center">
+        <div className="mt-10 rounded-card border border-dashed border-rule p-10 text-center">
           <p className="font-semibold">
             {notFreeCount > 0 && dates
               ? `Nothing that matches is free from ${formatShortDate(dates.from)} to ${formatShortDate(dates.to)}.`
@@ -211,11 +212,11 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
 function ResultsSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading results">
-      <div className="h-[184px] rounded-[28px] bg-plate sm:h-16 sm:rounded-full" />
+      <div className="h-[184px] rounded-input bg-plate sm:h-16" />
       <div className="mt-4 h-9 w-2/3 rounded-full bg-plate" />
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="h-72 animate-pulse rounded-xl bg-plate" />
+          <div key={i} className="h-72 animate-pulse rounded-card bg-plate" />
         ))}
       </div>
     </div>

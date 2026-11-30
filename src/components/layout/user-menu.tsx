@@ -71,7 +71,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
             exit={{ opacity: 0, y: -4, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 520, damping: 36 }}
             style={{ originX: 1, originY: 0 }}
-            className="absolute top-full right-0 z-30 mt-2 w-64 rounded-[24px] border border-rule bg-card p-2"
+            className="absolute top-full right-0 z-30 mt-2 w-64 rounded-card border border-rule bg-card p-2"
           >
             <div className="px-3 pt-2 pb-3">
               <p className="truncate font-semibold">{name}</p>
@@ -83,14 +83,14 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
                   key={link.href}
                   href={link.href}
                   onClick={() => setOpen(false)}
-                  className="flex h-11 items-center rounded-2xl px-3 text-sm font-medium hover:bg-plate"
+                  className="flex h-11 items-center rounded-card px-3 text-sm font-medium hover:bg-plate"
                 >
                   {link.label}
                 </Link>
               ))}
             </nav>
             <form action={logOut} className="mt-1 border-t border-rule pt-1">
-              <button type="submit" className="flex h-11 w-full items-center rounded-2xl px-3 text-left text-sm font-medium hover:bg-plate">
+              <button type="submit" className="flex h-11 w-full items-center rounded-card px-3 text-left text-sm font-medium hover:bg-plate">
                 Log out
               </button>
             </form>

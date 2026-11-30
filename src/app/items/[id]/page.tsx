@@ -4,12 +4,13 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BookingPanel } from "@/components/items/booking-panel";
 import { ItemImage } from "@/components/items/item-image";
+import { ReviewTag } from "@/components/items/review-tag";
 import { ReportListing } from "@/components/items/report-listing";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { getSession } from "@/lib/auth/session";
 import type { Item } from "@/lib/types";
-import { formatINR } from "@/lib/format";
+import { firstName, formatINR } from "@/lib/format";
 import { dayRate, fitsRentalLength, lateFeePerDay, rentFor } from "@/lib/pricing";
 import { categoryName, getItem, items } from "@/lib/mock-data";
 
@@ -34,10 +35,10 @@ export default function ItemPage(props: PageProps<"/items/[id]">) {
 function ItemSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading item" className="mx-auto max-w-6xl px-4 py-6 md:py-10">
-      <div className="h-4 w-40 rounded bg-plate" />
+      <div className="h-4 w-40 rounded-card bg-plate" />
       <div className="mt-4 grid gap-8 lg:grid-cols-[1fr_360px]">
-        <div className="aspect-[16/10] w-full animate-pulse rounded-xl bg-plate" />
-        <div className="h-96 animate-pulse rounded-xl bg-plate" />
+        <div className="aspect-[16/10] w-full animate-pulse rounded-card bg-plate" />
+        <div className="h-96 animate-pulse rounded-card bg-plate" />
       </div>
     </div>
   );
@@ -67,7 +68,7 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
 
       <div className="mt-4 grid gap-8 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0">
-          <ItemImage item={item} eager className="aspect-[4/3] w-full rounded-xl" />
+          <ItemImage item={item} eager className="aspect-[4/3] w-full rounded-card" />
 
           <div className="mt-6 flex flex-wrap items-center gap-2">
             {item.popular && <Badge tone="popular">Popular</Badge>}
@@ -83,10 +84,15 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
               </dd>
             </div>
             <div>
-              <dt className="sr-only">Location</dt>
+              <dt className="sr-only">Owner and location</dt>
               <dd className="text-ink-soft">
-                {item.area}, {item.distanceKm.toFixed(1)} km away
+                Lent by <span className="font-semibold text-ink">{firstName(item.owner.name)}</span> in {item.area},{" "}
+                {item.distanceKm.toFixed(1)} km away
               </dd>
+            </div>
+            <div>
+              <dt className="inline text-ink-soft">Tag </dt>
+              <dd className="inline font-mono font-medium">{item.code}</dd>
             </div>
           </dl>
 
@@ -96,12 +102,12 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
             </h2>
             <div className="grid grid-cols-3 gap-2">
               {lengths.map((l) => (
-                <div key={l.days} className="rounded-xl border-2 border-ink p-3 text-center">
+                <div key={l.days} className="rounded-card border-2 border-ink p-3 text-center">
                   <p className="text-xs text-ink-soft">
                     {l.days} {l.days === 1 ? "day" : "days"}
                   </p>
-                  <p className="type-condensed text-2xl font-extrabold">{formatINR(l.total)}</p>
-                  <p className={l.rate < item.prices.oneDay ? "text-xs font-semibold text-ok" : "text-xs text-ink-soft"}>
+                  <p className="type-price text-2xl">{formatINR(l.total)}</p>
+                  <p className={l.rate < item.prices.oneDay ? "text-xs font-semibold text-ok-ink" : "text-xs text-ink-soft"}>
                     {formatINR(l.rate)} a day
                   </p>
                 </div>
@@ -127,7 +133,7 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
           </section>
 
 
-          <section aria-labelledby="owner" className="mt-8 flex items-center gap-4 rounded-xl border border-rule p-4">
+          <section aria-labelledby="owner" className="mt-8 flex items-center gap-4 rounded-card border border-rule p-4">
             <div aria-hidden className="grid size-12 place-items-center rounded-full bg-tag text-lg font-bold text-ink">
               {item.owner.name.slice(0, 1)}
             </div>
@@ -195,13 +201,10 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
             {item.reviews.length === 0 ? (
               <p className="mt-2 text-sm text-ink-soft">No written reviews yet.</p>
             ) : (
-              <ul className="mt-3 space-y-4">
+              <ul className="mt-4 grid gap-4 sm:grid-cols-2">
                 {item.reviews.map((review) => (
-                  <li key={review.author + review.date} className="border-b border-rule pb-4">
-                    <p className="text-sm font-semibold">
-                      {review.author} <span aria-label={`${review.rating} out of 5`}>{"★".repeat(review.rating)}</span>
-                    </p>
-                    <p className="mt-1 text-sm text-ink-soft">{review.text}</p>
+                  <li key={review.author + review.date}>
+                    <ReviewTag review={review} />
                   </li>
                 ))}
               </ul>
@@ -215,7 +218,7 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
           {/* The panel reads ?from&to from the URL, so it streams in behind its own boundary. */}
-          <Suspense fallback={<div className="h-[640px] animate-pulse rounded-xl bg-plate" />}>
+          <Suspense fallback={<div className="h-[640px] animate-pulse rounded-card bg-plate" />}>
             <ViewerBookingPanel item={item} />
           </Suspense>
         </aside>
@@ -224,7 +227,7 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
       {/* Phones and tablets: price and a jump to the calendar stay in reach. The tab bar is hidden here (TabBar). */}
       <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-rule bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
         <p>
-          <span className="type-condensed text-2xl font-extrabold">{formatINR(item.prices.oneDay)}</span>
+          <span className="type-price text-2xl">{formatINR(item.prices.oneDay)}</span>
           <span className="text-sm text-ink-soft"> a day</span>
         </p>
         <ButtonLink href="#book">Pick dates</ButtonLink>

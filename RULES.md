@@ -26,17 +26,19 @@ Read this before changing anything. These rules keep the app from breaking and k
 ## 4. Data
 - Until the API exists, all data comes from `src/lib/mock-data.ts`. Demo data only: fictional names, no real phone numbers, addresses or ID documents.
 - Types live in `src/lib/types.ts`. Update the type first, then the data, then the UI.
-- Product images are SVGs in `public/items/<item-id>.svg`. Every item needs one.
+- Product images are SVGs in `public/items/<item-id>.svg`. Every item needs one, drawn on the `paper` background (#F6F1E7) in palette colours only.
+- Every item has a tag `code` (e.g. `GL-0421`), shown in mono on its card and page. Owner photo rules live in `src/lib/photo-guide.ts` and `docs/owner-photo-guide.md`; change both together.
 
 ## 5. Design system (do not break the look)
-- Use the colour tokens in `src/app/globals.css` only. No raw hex values in components.
-  - `action` (Google blue) = buttons and links
-  - `tag` (Google yellow) = the rental tag, the one loud element per page
-  - `booked` (Google red) = booked dates and errors only
-  - `ok` (Google green) = available, deposit returned
-  - `ink`, `ink-soft`, `rule`, `paper`, `card`, `plate` = text and surfaces
-- Font: Google Sans Flex via `--font-gsans`. Use `.type-condensed` for prices and big headings.
+- Use the colour tokens in `src/app/globals.css` only (rental-counter palette). No raw hex values in components.
+  - `action` (#0E5E4E teal) = buttons and links
+  - `tag` (#F5B700 kite yellow) = the rental tag, the one loud element per page
+  - `booked` (#C8402F red) = booked dates and errors only. Use `text-booked-ink` for text.
+  - `ok` (#2F7D4F green) = available, deposit returned. Use `text-ok-ink` for text.
+  - `ink`, `ink-soft`, `rule`, `paper` (#F6F1E7 manila), `card`, `plate` = text and surfaces
+- Fonts: Archivo for headings (`.type-condensed`, `.type-semi`), IBM Plex Sans for body, IBM Plex Mono for prices, dates and tag codes (`.type-price` for prices, `font-mono` elsewhere).
 - Shapes: `.tag-v` / `.tag-h` with `.tag-hole`, `.tag-outline`, `.perforated`. Reuse them; do not invent new card styles.
+- Corners: `rounded-card` (2px: cards, tags, panels, notes, images), `rounded-input` (8px: text fields, search bar), `rounded-full` (buttons, chips). No other radius; `rounded-xl` and friends are switched off.
 - Avoid: card shadows, gradient washes, ALL-CAPS labels, "A · B · C" meta strings, emoji in UI, one accented word in a headline.
 - Motion: use the `motion` library (`motion/react`) for purposeful movement only: the hero tag swing, search panels and placeholder, and one-time reveals on scroll. Short and springy, never looping decoration. `MotionProvider` in the root layout respects `prefers-reduced-motion`; check `useReducedMotion()` for anything it does not cover (timers, clip-path).
 

@@ -129,7 +129,7 @@ export function HeroTag({
           >
             <motion.span
               variants={picture}
-              className="relative block size-20 shrink-0 overflow-hidden rounded-2xl bg-card lg:aspect-[4/3] lg:size-auto lg:w-full"
+              className="relative block size-20 shrink-0 overflow-hidden rounded-card bg-card lg:aspect-[4/3] lg:size-auto lg:w-full"
             >
               <Image
                 src={`/items/${current.id}.svg`}
@@ -153,7 +153,7 @@ export function HeroTag({
                 {current.title}
               </motion.span>
               <motion.span variants={line} className="mt-2 block border-t-2 border-dashed border-ink/25 pt-2 lg:mt-4 lg:pt-3">
-                <CountingPrice from={fromPrice} value={current.dayPrice} className="type-condensed text-2xl font-extrabold lg:text-3xl" />
+                <CountingPrice from={fromPrice} value={current.dayPrice} className="type-price text-2xl lg:text-3xl" />
                 <span className="text-sm"> a day</span>
                 <span className="block text-xs text-ink/70">
                   {formatINR(current.weekRate)} a day when you rent for 7 days or more

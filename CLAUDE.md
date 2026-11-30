@@ -29,7 +29,7 @@ Run lint + `tsc` before saying a change is done; run `build` after touching rout
 
 ```
 src/app/            routes: Home, /search, /items/[id], /account, (auth)/login + /signup,
-                    error.tsx, global-error.tsx, not-found.tsx; /bookings and /lend are still placeholders
+                    error.tsx, global-error.tsx, not-found.tsx, /bookings (empty state), /lend (owner photo guide)
 src/components/ui/  generic pieces (Button, Badge, icons)
 src/components/<feature>/  feature components (home, items, search, auth, layout, motion)
 src/lib/            types, mock data, pricing rules, dates, formatting
@@ -49,10 +49,11 @@ docs/               PRD, flows, HLD, glossary, ADRs
 
 ## Design system
 
-The motif is a **rental tag**. Keep it consistent:
-- Colours only from tokens: `ink`, `ink-soft`, `action`, `paper`, `card`, `rule`, `tag` (kite yellow — the one loud element per page), `booked`, `ok`, `plate`. No raw hex in components.
-- Font: Google Sans Flex only (variable `opsz`, `wdth`, `ROND`, set in `src/app/layout.tsx`); `.type-condensed` / `.type-semi` for display type and prices.
-- Shapes: `.tag-v` / `.tag-h` + `.tag-hole`, `.perforated` dividers. Buttons are pill-shaped.
+The direction is a **rental counter**: tags, tickets and receipts on manila card stock. Keep it consistent:
+- Colours only from the tokens in `src/app/globals.css` (CSS variables): `paper` #F6F1E7, `card` #FFFDF8, `plate`, `ink` #1C1A17, `ink-soft` #6B6358, `rule` #D9CFBD, `tag` #F5B700 (kite yellow — the one loud element per page), `action` #0E5E4E, `booked` #C8402F, `ok` #2F7D4F, plus their `-wash` tints. Small text in red or green uses `booked-ink` / `ok-ink` (the base colours are under 4.5:1 on paper). No raw hex in components.
+- Fonts (set in `src/app/layout.tsx`): Archivo for headings (`.type-condensed`, `.type-semi`), IBM Plex Sans for body, IBM Plex Mono (`.type-price`, `font-mono`) for prices, dates and tag codes such as GL-0421.
+- Shapes: `.tag-v` / `.tag-h` + `.tag-hole`, `.perforated` dividers.
+- Corners: three only. `rounded-card` (2px) for cards, tags, panels, notes and images; `rounded-input` (8px) for text fields and the search bar; `rounded-full` for buttons, chips and dots. Tailwind's default radius scale is switched off in `globals.css`, so `rounded-xl` etc. render square.
 - Avoid: gradient washes, card drop shadows, "A · B · C" meta strings, all-caps labels, decorative motion. Animate with `motion/react` only where it explains something (hero tag swing, search panel, first-time reveals), and respect `prefers-reduced-motion`.
 - Every screen needs visible focus, loading, empty and error states (see the screen-states table in docs/02).
 

@@ -54,7 +54,7 @@ export function TabBar() {
               active ? "text-ink" : "text-ink-soft",
             )}
           >
-            <span aria-hidden className={cn("h-1 w-6 rounded-full", active ? "bg-tag" : "bg-transparent")} />
+            <span aria-hidden className={cn("h-1 w-6 rounded-full", active ? "bg-ink" : "bg-transparent")} />
             {item.label}
           </Link>
         );

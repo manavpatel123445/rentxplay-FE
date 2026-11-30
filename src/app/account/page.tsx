@@ -35,7 +35,7 @@ async function AccountContent() {
         </div>
       </div>
 
-      <section aria-labelledby="details" className="mt-8 rounded-[24px] border border-rule bg-card p-5">
+      <section aria-labelledby="details" className="mt-8 rounded-card border border-rule bg-card p-5">
         <h2 id="details" className="font-bold">
           Your details
         </h2>
@@ -58,11 +58,11 @@ async function AccountContent() {
       </section>
 
       <nav aria-label="Your GearLoop" className="mt-6 grid gap-3 sm:grid-cols-2">
-        <Link href="/bookings" className="rounded-[24px] border border-rule bg-card p-5 transition-colors hover:border-ink">
+        <Link href="/bookings" className="rounded-card border border-rule bg-card p-5 transition-colors hover:border-ink">
           <span className="font-bold">My bookings</span>
           <span className="mt-1 block text-sm text-ink-soft">Requests, upcoming and past rentals</span>
         </Link>
-        <Link href="/lend" className="rounded-[24px] border border-rule bg-card p-5 transition-colors hover:border-ink">
+        <Link href="/lend" className="rounded-card border border-rule bg-card p-5 transition-colors hover:border-ink">
           <span className="font-bold">Lend your gear</span>
           <span className="mt-1 block text-sm text-ink-soft">List items and approve requests</span>
         </Link>
@@ -85,9 +85,9 @@ function AccountSkeleton() {
     <div aria-busy="true" aria-label="Loading your account">
       <div className="flex items-center gap-4">
         <div className="size-16 rounded-full bg-plate" />
-        <div className="h-8 w-48 rounded bg-plate" />
+        <div className="h-8 w-48 rounded-card bg-plate" />
       </div>
-      <div className="mt-8 h-40 animate-pulse rounded-[24px] bg-plate motion-reduce:animate-none" />
+      <div className="mt-8 h-40 animate-pulse rounded-card bg-plate motion-reduce:animate-none" />
     </div>
   );
 }

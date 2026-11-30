@@ -23,11 +23,16 @@ export type Review = {
   author: string;
   rating: number;
   text: string;
+  /** ISO date the review was written. */
   date: string;
+  /** How long the rental lasted, shown as a "Returned in X days" stamp. */
+  rentalDays: number;
 };
 
 export type Item = {
   id: string;
+  /** Printed on the owner's GearLoop tag and shown in listing photos, e.g. "GL-0421". */
+  code: string;
   title: string;
   category: CategorySlug;
   description: string;

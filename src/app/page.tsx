@@ -3,10 +3,10 @@ import { CategoryTiles, type CategoryTile } from "@/components/home/category-til
 import { Hero } from "@/components/home/hero";
 import { LoopSteps } from "@/components/home/loop-steps";
 import { RenterReviews, type ReviewCard } from "@/components/home/renter-reviews";
-import { ItemCard } from "@/components/items/item-card";
+import { ItemCard, ItemCardCompact } from "@/components/items/item-card";
 import { RevealGroup, RevealItem } from "@/components/motion/reveal";
 import { searchOptions } from "@/components/search/search-options";
-import { ArrowIcon, CheckIcon } from "@/components/ui/icons";
+import { ArrowIcon } from "@/components/ui/icons";
 import { CITY, areas, categories, items } from "@/lib/mock-data";
 import { lowestDayRate } from "@/lib/pricing";
 
@@ -50,6 +50,7 @@ const safeguards = [
   },
 ];
 
+/** Section spacing varies on purpose (64 / 96 / 128px from tablet up), so the page has a rhythm. */
 export default function HomePage() {
   const popular = items.filter((item) => item.popular);
   const { suggestions, areaCounts } = searchOptions();
@@ -79,7 +80,7 @@ export default function HomePage() {
       />
 
       <section aria-labelledby="browse" className="border-y border-rule bg-card">
-        <div className="mx-auto max-w-6xl px-5 py-12">
+        <div className="mx-auto max-w-6xl px-5 py-12 md:py-16">
           <h2 id="browse" className="type-semi text-3xl font-extrabold">
             Browse what people lend
           </h2>
@@ -87,7 +88,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="popular" className="mx-auto max-w-6xl px-5 py-14">
+      <section aria-labelledby="popular" className="mx-auto max-w-6xl px-5 py-16 md:py-24">
         <div className="flex items-baseline justify-between gap-4">
           <h2 id="popular" className="type-semi text-3xl font-extrabold">
             Popular in {CITY} this week
@@ -100,19 +101,25 @@ export default function HomePage() {
             <ArrowIcon className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
           </Link>
         </div>
-        {/* A swipeable row on phones, like the category tiles; a grid from tablet up. */}
-        <RevealGroup className="-mx-5 mt-6 flex snap-x gap-4 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
-          {popular.map((item, index) => (
-            <RevealItem key={item.id} className="grid w-[72%] shrink-0 snap-start sm:w-auto">
-              {/* The section title already says these are popular. */}
-              <ItemCard item={item} eager={index < 4} hidePopular />
+        {/* One lead item and three smaller tags beside it; stacked on phones. The title already says they're popular. */}
+        <RevealGroup className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+          {popular[0] && (
+            <RevealItem className="grid">
+              <ItemCard item={popular[0]} eager hidePopular feature />
             </RevealItem>
-          ))}
+          )}
+          <div className="grid gap-4">
+            {popular.slice(1, 4).map((item) => (
+              <RevealItem key={item.id} className="grid">
+                <ItemCardCompact item={item} />
+              </RevealItem>
+            ))}
+          </div>
         </RevealGroup>
       </section>
 
       <section aria-labelledby="reviews" className="border-t border-rule bg-card">
-        <div className="mx-auto max-w-6xl px-5 py-14">
+        <div className="mx-auto max-w-6xl px-5 py-20 md:py-32">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <h2 id="reviews" className="type-semi text-3xl font-extrabold">
               What renters say
@@ -125,16 +132,17 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="safety" className="mx-auto max-w-6xl px-5 py-14">
-        <h2 id="safety" className="type-semi text-3xl font-extrabold">
+      <section aria-labelledby="safety" className="mx-auto max-w-6xl px-5 py-12 md:py-16">
+        <h2 id="safety" className="scroll-mt-24 type-semi text-3xl font-extrabold">
           Safe on both sides
         </h2>
         <p className="mt-2 max-w-2xl text-ink-soft">What protects you before, during and after a rental.</p>
-        <ul className="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
-          {safeguards.map((s) => (
+        {/* Numbered like the terms on the back of a rental ticket, not check bullets. */}
+        <ol className="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+          {safeguards.map((s, index) => (
             <li key={s.title} className="flex gap-3 border-t border-rule pt-4">
-              <span aria-hidden className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-ok-wash text-ok">
-                <CheckIcon className="size-4" strokeWidth={3} />
+              <span aria-hidden className="type-price w-7 shrink-0 pt-0.5 text-sm text-ink-soft">
+                {String(index + 1).padStart(2, "0")}
               </span>
               <div>
                 <h3 className="font-semibold">{s.title}</h3>
@@ -142,18 +150,15 @@ export default function HomePage() {
               </div>
             </li>
           ))}
-        </ul>
+        </ol>
       </section>
 
       <section aria-labelledby="how" className="bg-ink text-paper">
-        <div className="mx-auto max-w-6xl px-5 py-14">
-          <h2 id="how" className="type-semi text-3xl font-extrabold">
+        <div className="mx-auto max-w-6xl px-5 py-16 md:py-24">
+          <h2 id="how" className="scroll-mt-24 type-semi text-3xl font-extrabold">
             How a rental loops back
           </h2>
-          <LoopSteps steps={steps} />
-          <p className="mt-3 hidden text-center text-sm text-paper/75 md:block">
-            The item goes home, and so does your deposit.
-          </p>
+          <LoopSteps steps={steps} caption="The item goes home, and so does your deposit." />
         </div>
       </section>
     </>

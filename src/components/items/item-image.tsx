@@ -16,7 +16,7 @@ export function ItemImage({
   eager?: boolean;
 }) {
   return (
-    <div className={cn("relative overflow-hidden bg-plate", className)}>
+    <div className={cn("relative overflow-hidden bg-paper", className)}>
       <Image
         src={`/items/${item.id}.svg`}
         alt={item.title}

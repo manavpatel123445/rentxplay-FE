@@ -16,7 +16,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
           <button
             type="button"
             onClick={() => retry()}
-            className="mt-8 inline-flex h-10 items-center rounded-full bg-action px-5 text-sm font-semibold text-white hover:bg-action-dark"
+            className="mt-8 inline-flex h-10 items-center rounded-full bg-action px-5 text-sm font-semibold text-card hover:bg-action-dark"
           >
             Try again
           </button>

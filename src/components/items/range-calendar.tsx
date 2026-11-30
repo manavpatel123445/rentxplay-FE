@@ -24,7 +24,9 @@ type Props = {
  * choosing a return date only valid ones are offered, so a booking can never cross booked days.
  */
 export function RangeCalendar({ today, value, onChange, unavailable, minDays, maxDays }: Props) {
-  const anchor = value.from ?? today;
+  // In the last week of a month, open on the next one: a month of mostly past days reads as "fully booked".
+  const weekAhead = addDays(today, 6);
+  const anchor = value.from ?? (weekAhead.slice(0, 7) === today.slice(0, 7) ? today : weekAhead);
   const [view, setView] = useState({ y: Number(anchor.slice(0, 4)), m: Number(anchor.slice(5, 7)) - 1 });
 
   const isBooked = (d: string) => unavailable.some((r) => d >= r.from && d <= r.to);
@@ -114,12 +116,12 @@ export function RangeCalendar({ today, value, onChange, unavailable, minDays, ma
               aria-pressed={isStart || isEnd}
               aria-label={`${formatShortDate(d)}${booked ? ", booked" : ""}${isStart ? ", pickup" : ""}${isEnd ? ", return" : ""}`}
               className={cn(
-                "mx-auto grid size-9 place-items-center rounded-full text-sm tabular-nums",
+                "mx-auto grid size-9 place-items-center rounded-full font-mono text-sm tabular-nums",
                 inRange && "w-full rounded-none bg-action-wash",
-                (isStart || isEnd) && "bg-action font-bold text-white",
+                (isStart || isEnd) && "bg-action font-bold text-card",
                 !isStart && !isEnd && !disabled && "hover:ring-2 hover:ring-action",
                 past && "text-rule",
-                booked && !isStart && !isEnd && "text-booked line-through decoration-2",
+                booked && !isStart && !isEnd && "text-booked-ink line-through decoration-2",
                 dimmed && "text-ink-soft/50",
               )}
             >
@@ -143,7 +145,7 @@ export function RangeCalendar({ today, value, onChange, unavailable, minDays, ma
         )}
       </p>
       <p className="mt-1 flex items-center gap-3 text-xs text-ink-soft" aria-hidden>
-        <span className="text-booked line-through decoration-2">12</span> booked
+        <span className="text-booked-ink line-through decoration-2">12</span> booked
         <span className="ml-2 inline-block size-3 rounded-full bg-action" /> your dates
       </p>
     </div>

@@ -20,6 +20,7 @@ export const categories: Category[] = [
 export const items: Item[] = [
   {
     id: "ps5-2-controllers",
+    code: "GL-0421",
     title: "PS5 + 2 controllers",
     category: "gaming",
     description:
@@ -43,12 +44,13 @@ export const items: Item[] = [
       { from: "2026-12-20", to: "2026-12-24" },
     ],
     reviews: [
-      { author: "Kavya M.", rating: 5, text: "Console was spotless and both controllers fully charged.", date: "2026-11-18" },
-      { author: "Rohan P.", rating: 5, text: "Delivery was on time. Easy return.", date: "2026-11-02" },
+      { author: "Kavya M.", rating: 5, text: "Console was spotless and both controllers fully charged.", date: "2026-11-18", rentalDays: 2 },
+      { author: "Rohan P.", rating: 5, text: "Delivery was on time. Easy return.", date: "2026-11-02", rentalDays: 3 },
     ],
   },
   {
     id: "sony-a7-iii-kit",
+    code: "GL-0388",
     title: "Sony A7 III camera kit",
     category: "cameras",
     description:
@@ -69,11 +71,12 @@ export const items: Item[] = [
     popular: true,
     unavailable: [{ from: "2026-12-12", to: "2026-12-15" }],
     reviews: [
-      { author: "Ishaan T.", rating: 5, text: "Shot a full wedding on it. Owner explained every setting.", date: "2026-11-21" },
+      { author: "Ishaan T.", rating: 5, text: "Shot a full wedding on it. Owner explained every setting.", date: "2026-11-21", rentalDays: 2 },
     ],
   },
   {
     id: "dji-mini-3",
+    code: "GL-0603",
     title: "DJI Mini 3 drone",
     category: "drones",
     description: "Under 249 g drone with 4K video and 3 batteries. Check local flying rules before use.",
@@ -93,11 +96,12 @@ export const items: Item[] = [
     popular: false,
     unavailable: [],
     reviews: [
-      { author: "Sneha R.", rating: 4, text: "Great footage. One battery drained faster than the others.", date: "2026-10-30" },
+      { author: "Sneha R.", rating: 4, text: "Great footage. One battery drained faster than the others.", date: "2026-10-30", rentalDays: 4 },
     ],
   },
   {
     id: "gopro-hero-12",
+    code: "GL-0512",
     title: "GoPro Hero 12 Black",
     category: "cameras",
     description: "Waterproof action camera with chest and helmet mounts. Perfect for treks and rides.",
@@ -120,6 +124,7 @@ export const items: Item[] = [
   },
   {
     id: "macbook-air-m3",
+    code: "GL-0295",
     title: "MacBook Air M3, 16 GB",
     category: "laptops",
     description: "13-inch MacBook Air with 16 GB RAM and 512 GB storage. Freshly reset for every renter.",
@@ -142,6 +147,7 @@ export const items: Item[] = [
   },
   {
     id: "iphone-15-pro",
+    code: "GL-0734",
     title: "iPhone 15 Pro, 256 GB",
     category: "phones",
     description: "Unlocked iPhone 15 Pro for shoots or a backup phone. Wiped and reset after each rental.",
@@ -164,6 +170,7 @@ export const items: Item[] = [
   },
   {
     id: "jbl-partybox-310",
+    code: "GL-0467",
     title: "JBL PartyBox 310 speaker",
     category: "audio",
     description: "Portable party speaker with lights, 18 hours of battery and a wired mic.",
@@ -186,6 +193,7 @@ export const items: Item[] = [
   },
   {
     id: "epson-projector-screen",
+    code: "GL-0156",
     title: "Epson projector + 100\" screen",
     category: "projectors",
     description: "Full HD projector with a 100-inch tripod screen. Ready for movie nights and match screenings.",

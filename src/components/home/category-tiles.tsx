@@ -6,34 +6,52 @@ import { formatINR } from "@/lib/format";
 /** `fromRate` is the cheapest per-day rate in the category (from `lowestDayRate`). */
 export type CategoryTile = { slug: string; name: string; fromRate: number; imageId: string };
 
-/** Categories as tiles with a real listing's picture. A swipeable row on phones, a grid from tablet up. */
+/** String lengths (px) and tilts (deg), so the tags hang unevenly like on a real rail. Static: no motion. */
+const DROPS = [20, 48, 30, 56, 24, 42, 34];
+const TILTS = [-2, 1.5, -1, 2.5, -1.5, 1, -2.5];
+
+/**
+ * Categories as rental tags hanging from a rail on strings of different lengths, each with a real
+ * listing's picture. A swipeable row on phones; from tablet up they hang side by side.
+ */
 export function CategoryTiles({ tiles }: { tiles: CategoryTile[] }) {
   return (
     <RevealGroup
       list
-      className="-mx-5 mt-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-7"
+      className="-mx-5 mt-8 flex snap-x overflow-x-auto px-5 pb-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-7"
     >
-      {tiles.map((tile) => (
-        <RevealItem list key={tile.slug} className="grid w-32 shrink-0 snap-start sm:w-auto">
-          <Link
-            href={`/search?category=${tile.slug}`}
-            className="group flex flex-col rounded-[24px] border border-rule bg-card p-2 pb-3 transition-colors hover:border-ink"
+      {tiles.map((tile, index) => {
+        const drop = DROPS[index % DROPS.length];
+        return (
+          <RevealItem
+            list
+            key={tile.slug}
+            // Each item carries its own piece of the rail, so the rail stays unbroken as the row scrolls.
+            className="relative w-36 shrink-0 snap-start border-t-4 border-ink px-2 sm:w-auto"
           >
-            <span className="relative block aspect-square overflow-hidden rounded-[18px] bg-plate">
-              <Image
-                src={`/items/${tile.imageId}.svg`}
-                alt=""
-                fill
-                unoptimized
-                sizes="160px"
-                className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
-              />
-            </span>
-            <span className="mt-2 px-1 font-semibold group-hover:underline">{tile.name}</span>
-            <span className="px-1 text-sm text-ink-soft">From {formatINR(tile.fromRate)} a day</span>
-          </Link>
-        </RevealItem>
-      ))}
+            {/* The string, running from the rail into the tag's hole. */}
+            <span
+              aria-hidden
+              className="absolute top-0 left-1/2 z-10 w-px -translate-x-1/2 bg-ink"
+              style={{ height: drop + 17 }}
+            />
+            <Link
+              href={`/search?category=${tile.slug}`}
+              style={{ marginTop: drop, rotate: `${TILTS[index % TILTS.length]}deg` }}
+              className="group tag-v tag-outline block origin-top hover:bg-ink"
+            >
+              <span className="tag-v relative flex flex-col bg-card px-2 pt-7 pb-3">
+                <span className="tag-hole top-2.5 left-1/2 -translate-x-1/2" aria-hidden />
+                <span className="relative block aspect-square overflow-hidden rounded-card bg-paper">
+                  <Image src={`/items/${tile.imageId}.svg`} alt="" fill unoptimized sizes="160px" className="object-cover" />
+                </span>
+                <span className="mt-2 px-1 font-semibold group-hover:underline">{tile.name}</span>
+                <span className="px-1 text-sm text-ink-soft">From {formatINR(tile.fromRate)} a day</span>
+              </span>
+            </Link>
+          </RevealItem>
+        );
+      })}
     </RevealGroup>
   );
 }

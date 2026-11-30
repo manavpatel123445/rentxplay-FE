@@ -26,7 +26,7 @@ export function AvailabilityNote({ item, className }: { item: Pick<Item, "unavai
     free === today ? "Free today" : free === addDays(today, 1) ? "Free from tomorrow" : `Free from ${formatShortDate(free)}`;
 
   return (
-    <p className={cn("flex items-center gap-1.5 text-sm", free === today ? "font-semibold text-ok" : "text-ink-soft", className)}>
+    <p className={cn("flex items-center gap-1.5 text-sm", free === today ? "font-semibold text-ok-ink" : "text-ink-soft", className)}>
       <span aria-hidden className={cn("size-2 shrink-0 rounded-full", free === today ? "bg-ok" : "bg-booked")} />
       {label}
     </p>

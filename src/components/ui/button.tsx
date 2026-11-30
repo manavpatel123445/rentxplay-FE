@@ -9,7 +9,7 @@ const base =
   "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors disabled:cursor-not-allowed disabled:bg-rule disabled:text-ink-soft";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-action text-white hover:bg-action-dark",
+  primary: "bg-action text-card hover:bg-action-dark",
   secondary: "border-2 border-ink text-ink hover:bg-ink hover:text-paper",
   ghost: "text-action hover:underline underline-offset-4",
 };

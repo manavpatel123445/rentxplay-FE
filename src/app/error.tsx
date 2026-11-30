@@ -25,7 +25,7 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
         <button
           type="button"
           onClick={() => retry()}
-          className="inline-flex h-10 items-center rounded-full bg-action px-5 text-sm font-semibold text-white hover:bg-action-dark"
+          className="inline-flex h-10 items-center rounded-full bg-action px-5 text-sm font-semibold text-card hover:bg-action-dark"
         >
           Try again
         </button>

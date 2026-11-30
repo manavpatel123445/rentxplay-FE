@@ -27,7 +27,7 @@ const spots = [
 export function Pegboard({ items }: { items: PegItem[] }) {
   const patternId = useId();
   return (
-    <div aria-hidden className="relative hidden overflow-hidden rounded-[32px] bg-plate lg:block">
+    <div aria-hidden className="relative hidden overflow-hidden rounded-card bg-plate lg:block">
       <svg className="absolute inset-0 size-full">
         <defs>
           <pattern id={patternId} width="32" height="32" patternUnits="userSpaceOnUse">
@@ -57,8 +57,8 @@ function HangingItem({ item, className, rotate }: { item: PegItem; className: st
     <div className={`absolute w-36 ${className}`}>
       <Peg />
       <span className="mx-auto block h-5 w-0.5 bg-ink-soft" />
-      <div style={{ rotate: `${rotate}deg` }} className="origin-top rounded-2xl border border-rule bg-card p-2">
-        <div className="relative aspect-square overflow-hidden rounded-xl bg-plate">
+      <div style={{ rotate: `${rotate}deg` }} className="origin-top rounded-card border border-rule bg-card p-2">
+        <div className="relative aspect-square overflow-hidden rounded-card bg-plate">
           <Image src={`/items/${item.id}.svg`} alt="" fill unoptimized sizes="144px" className="object-cover" />
         </div>
         <p className="mt-2 truncate px-1 text-xs font-semibold">{item.title}</p>

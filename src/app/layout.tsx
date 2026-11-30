@@ -1,19 +1,30 @@
 import type { Metadata } from "next";
-import { Google_Sans_Flex } from "next/font/google";
+import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { TabBar } from "@/components/layout/nav-links";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import "./globals.css";
 
-const googleSans = Google_Sans_Flex({
-  variable: "--font-gsans",
+/** Headings and display type. Variable width: `.type-condensed` narrows it like a printed tag. */
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
-  weight: "variable",
-  axes: ["opsz", "wdth", "ROND"],
-  // Next.js has no fallback metrics for this font, so skip the generated fallback
-  // (it only logged a warning) and name the system fonts to use while it loads.
-  adjustFontFallback: false,
-  fallback: ["system-ui", "sans-serif"],
+  axes: ["wdth"],
+});
+
+/** Body text. */
+const plexSans = IBM_Plex_Sans({
+  variable: "--font-plex-sans",
+  subsets: ["latin"],
+  axes: ["wdth"],
+});
+
+/** Prices, dates and tag codes, like the numbers stamped on a rental ticket. */
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -29,13 +40,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${googleSans.variable} h-full antialiased`}
+      className={`${archivo.variable} ${plexSans.variable} ${plexMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <SiteHeader />
-        <main className="flex-1 pb-20 md:pb-0">
+        <main className="flex-1">
           <MotionProvider>{children}</MotionProvider>
         </main>
+        <SiteFooter />
         <TabBar />
       </body>
     </html>
