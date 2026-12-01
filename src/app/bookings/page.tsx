@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { getSession } from "@/lib/auth/session";
 
-export const metadata: Metadata = { title: "My bookings" };
+export const metadata: Metadata = { title: "My bookings", robots: { index: false, follow: true } };
 
 export default function BookingsPage() {
   return (

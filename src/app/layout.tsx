@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SITE_URL } from "@/lib/site";
 import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { TabBar } from "@/components/layout/nav-links";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -28,12 +29,16 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  // Makes share-card and canonical URLs absolute.
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "GearLoop — Rent gadgets from people near you",
     template: "%s · GearLoop",
   },
   description:
     "Rent cameras, consoles, drones and more from verified owners in Ahmedabad. Pay per day, get your deposit back on return.",
+  openGraph: { siteName: "GearLoop", locale: "en_IN", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

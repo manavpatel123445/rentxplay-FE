@@ -1,32 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { readSavedArea, writeSavedArea } from "@/components/location/saved-area";
 import { nearestArea } from "@/lib/geo";
 
 export type LocateStatus = "idle" | "locating" | "found" | "denied" | "outside" | "unavailable";
 
-/** The area this device last used, so the whole web app starts there next time. Only the name is stored. */
-const STORAGE_KEY = "gearloop:area";
-type Saved = { name: string; fromLocation: boolean };
-
-function readSaved(areas: string[]): Saved | null {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as Partial<Saved> | null;
-    return saved && typeof saved.name === "string" && areas.includes(saved.name)
-      ? { name: saved.name, fromLocation: saved.fromLocation === true }
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeSaved(saved: Saved | null) {
-  try {
-    if (saved) localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
-    else localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Private mode or storage full: the choice just isn't remembered.
-  }
+/** The saved area, if it is still one of the listed areas. */
+function readSaved(areas: string[]) {
+  const saved = readSavedArea();
+  return saved && areas.includes(saved.name) ? saved : null;
 }
 
 /**
@@ -64,7 +47,7 @@ export function useLocationArea(
         setArea(near.area);
         setNearYou(near.area);
         setStatus("found");
-        writeSaved({ name: near.area, fromLocation: true });
+        writeSavedArea({ name: near.area, fromLocation: true });
         onFound?.(near.area);
       },
       (error) => setStatus(error.code === error.PERMISSION_DENIED ? "denied" : "unavailable"),
@@ -95,7 +78,7 @@ export function useLocationArea(
   /** A manual pick from the list (null = anywhere). Remembered for next time. */
   const choose = useCallback((name: string | null) => {
     setArea(name);
-    writeSaved(name ? { name, fromLocation: false } : null);
+    writeSavedArea(name ? { name, fromLocation: false } : null);
   }, []);
 
   return { area, nearYou, status, locate, choose };

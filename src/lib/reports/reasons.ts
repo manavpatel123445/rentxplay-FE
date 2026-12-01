@@ -13,5 +13,6 @@ export const MAX_REPORT_DETAILS = 500;
 export type ReportState = { sent?: boolean; error?: string; values?: { reason?: string; details?: string } };
 
 export function isReportReason(value: string): value is ReportReason {
-  return value in REPORT_REASONS;
+  // Own keys only: `in` would also accept inherited names such as "toString" or "constructor".
+  return Object.hasOwn(REPORT_REASONS, value);
 }

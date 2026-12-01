@@ -2,14 +2,14 @@ import { Suspense, type ReactNode } from "react";
 import { AuthPreviewProvider } from "@/components/auth/auth-preview";
 import { AuthSwitch, AuthSwitchFallback } from "@/components/auth/auth-switch";
 import { Pegboard, type PegItem } from "@/components/auth/pegboard";
-import { items } from "@/lib/mock-data";
+import { getItem } from "@/lib/data/items";
 
 /** Shared by log in and sign up, so the switch and the pegboard stay put while the form changes. */
-export default function AuthLayout({ children }: { children: ReactNode }) {
-  const pegItems: PegItem[] = ["sony-a7-iii-kit", "ps5-2-controllers", "dji-mini-3"].flatMap((id) => {
-    const item = items.find((i) => i.id === id);
-    return item ? [{ id: item.id, title: item.title, dayPrice: item.prices.oneDay }] : [];
-  });
+export default async function AuthLayout({ children }: { children: ReactNode }) {
+  const pegged = await Promise.all(["sony-a7-iii-kit", "ps5-2-controllers", "dji-mini-3"].map((id) => getItem(id)));
+  const pegItems: PegItem[] = pegged.flatMap((item) =>
+    item ? [{ id: item.id, title: item.title, dayPrice: item.prices.oneDay }] : [],
+  );
 
   return (
     <AuthPreviewProvider>

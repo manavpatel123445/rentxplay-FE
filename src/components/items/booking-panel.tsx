@@ -46,8 +46,14 @@ export function BookingPanel({ item, loggedIn }: { item: Item; loggedIn: boolean
     setRange(init.range);
     setDropped(init.dropped);
     if (params.get("handover") === "delivery" && item.deliveryFee !== null) setHandover("delivery");
-    setResumed(loggedIn && params.get("resume") === "1");
-  }, [item, params, loggedIn]);
+    if (loggedIn && params.get("resume") === "1") {
+      setResumed(true);
+      // Read once, then drop it from the URL, so a refresh, bookmark or shared link doesn't repeat the note.
+      const rest = new URLSearchParams(params.toString());
+      rest.delete("resume");
+      router.replace(`/items/${item.id}?${rest.toString()}`, { scroll: false });
+    }
+  }, [item, params, loggedIn, router]);
 
   // The panel streams in after the page, so a #book link (back from logging in, or shared) lands
   // before it exists. Scroll to it once it is here.

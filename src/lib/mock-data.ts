@@ -2,6 +2,7 @@
  * Demo data for the UI until the API exists (PRD data rule: demo data only).
  * Names and listings are fictional.
  */
+import { areaDistanceKm } from "./geo";
 import { fitsRentalLength, overlapsUnavailable, rentalDays } from "./pricing";
 import type { Category, CategorySlug, Item } from "./types";
 
@@ -235,6 +236,8 @@ export type SearchFilters = {
   delivery?: boolean;
   maxPrice?: number;
   sort?: "recommended" | "price" | "distance" | "rating";
+  /** The renter's area, for the "distance" sort. Without it, the demo distances are used. */
+  near?: string;
   /**
    * ISO dates. When both are set, items booked in that window, or that can't be rented for that
    * many days (owner's minimum and maximum), are left out.
@@ -262,8 +265,11 @@ export function searchItems(filters: SearchFilters): Item[] {
   switch (filters.sort) {
     case "price":
       return result.toSorted((a, b) => a.prices.oneDay - b.prices.oneDay);
-    case "distance":
-      return result.toSorted((a, b) => a.distanceKm - b.distanceKm);
+    case "distance": {
+      const { near } = filters;
+      const km = (item: Item) => (near ? (areaDistanceKm(near, item.area) ?? item.distanceKm) : item.distanceKm);
+      return result.toSorted((a, b) => km(a) - km(b));
+    }
     case "rating":
       return result.toSorted((a, b) => b.rating - a.rating);
     default:

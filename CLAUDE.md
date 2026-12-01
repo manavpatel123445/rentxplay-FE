@@ -36,10 +36,13 @@ src/components/ui/  generic pieces (Button, Badge, icons)
 src/components/<feature>/  feature components (home, items, search, auth, layout, motion)
 src/lib/            types, mock data, pricing rules, dates, formatting
 src/lib/auth/       validate.ts (pure rules), session.ts (DEMO cookie session), actions.ts (server actions)
+src/lib/data/       Data Access Layer: cached ("use cache" + cacheTag) reads; pages get items only from here
 docs/               PRD, flows, HLD, glossary, ADRs
 ```
 
-- **Auth is a demo** until the API exists: `session.ts` keeps who is logged in in an httpOnly cookie, with no user store. Read it only inside `<Suspense>`; set it only in server actions. Keep `getSession()`'s shape when swapping in the API's JWT cookies.
+- **Auth is a demo** until the API exists: `session.ts` keeps who is logged in in an httpOnly cookie, with no user store. Read it only inside `<Suspense>`; set it only in server actions. Keep `getSession()`'s shape when swapping in the API's JWT cookies. The cookie is HMAC-signed: deployed environments need `SESSION_SECRET` (32+ random characters); without it nobody can log in. To share the dev server through a Cloudflare quick tunnel, start it with `DEV_TUNNEL_HOST=<name>.trycloudflare.com`.
+- Pages read listings through `src/lib/data/items.ts` (`listItems`, `getItem`, `searchItems`), never `mock-data.ts` directly. When the API lands, only that file changes to `fetch()`; after a booking or listing change, call `updateTag(itemTag(id))`.
+- SEO: per-item `generateMetadata`, `items/[id]/opengraph-image.tsx`, `sitemap.ts`, `robots.ts`. Set `SITE_URL` in production so share and canonical links are absolute.
 - Animation uses `motion/react`; `MotionProvider` in the root layout respects reduced motion.
 
 - Server Components by default; add `"use client"` only for state or browser APIs (e.g. `booking-panel.tsx`, `nav-links.tsx`).
@@ -52,7 +55,7 @@ docs/               PRD, flows, HLD, glossary, ADRs
 ## Design system
 
 The direction is a **rental counter**: tags, tickets and receipts on manila card stock. Keep it consistent:
-- Colours only from the tokens in `src/app/globals.css` (CSS variables): `paper` #F6F1E7, `card` #FFFDF8, `plate`, `ink` #1C1A17, `ink-soft` #6B6358, `rule` #D9CFBD, `tag` #F5B700 (kite yellow — the one loud element per page), `action` #0E5E4E, `booked` #C8402F, `ok` #2F7D4F, plus their `-wash` tints. Small text in red or green uses `booked-ink` / `ok-ink` (the base colours are under 4.5:1 on paper). No raw hex in components.
+- Colours only from the tokens in `src/app/globals.css` (CSS variables): `paper` #F6F1E7, `card` #FFFDF8, `plate`, `ink` #1C1A17, `ink-soft` #6B6358, `rule` #D9CFBD, `tag` #F5B700 (kite yellow — the one loud element per page), `action` #0E5E4E, `booked` #C8402F, `ok` #2F7D4F, plus their `-wash` tints. Small text in red or green uses `booked-ink` / `ok-ink` (the base colours are under 4.5:1 on paper). No raw hex in components; share cards (next/og can't read CSS variables) use `src/lib/tokens.ts`, kept in step with `globals.css`.
 - Fonts (set in `src/app/layout.tsx`): Archivo for headings (`.type-condensed`, `.type-semi`), IBM Plex Sans for body, IBM Plex Mono (`.type-price`, `font-mono`) for prices, dates and tag codes such as GL-0421.
 - Shapes: `.tag-v` / `.tag-h` + `.tag-hole`, `.perforated` dividers.
 - Corners: three only. `rounded-card` (2px) for cards, tags, panels, notes and images; `rounded-input` (8px) for text fields and the search bar; `rounded-full` for buttons, chips and dots. Tailwind's default radius scale is switched off in `globals.css`, so `rounded-xl` etc. render square.

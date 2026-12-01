@@ -19,7 +19,11 @@ export function LoginReasonNote({ reason, mode }: { reason: LoginReason; mode: "
               <span className="font-mono font-semibold">{formatShortDate(reason.dates.to)}</span>
             </>
           )}
-          . You&apos;ll come straight back to your booking with your dates kept. Nothing is charged yet.
+          .{" "}
+          {reason.dates
+            ? "You'll come straight back to your booking with your dates kept."
+            : "You'll come straight back to the item."}{" "}
+          Nothing is charged yet.
         </>
       ) : (
         <>

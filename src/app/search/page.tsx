@@ -1,17 +1,54 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NearestSortLink } from "@/components/location/nearest-sort-link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { ItemCard } from "@/components/items/item-card";
 import { HeroSearch } from "@/components/search/hero-search";
 import { searchOptions } from "@/components/search/search-options";
 import { cn } from "@/lib/cn";
-import { todayInIndiaISO } from "@/lib/dates";
-import { formatShortDate } from "@/lib/format";
-import { CITY, areas, categories, searchItems, type SearchFilters } from "@/lib/mock-data";
+import { addDays, todayInIndiaISO } from "@/lib/dates";
+import { formatINR, formatShortDate } from "@/lib/format";
+import { listItems, searchItems } from "@/lib/data/items";
+import { CATEGORY_SEARCH_NAME, clampDescription } from "@/lib/seo";
+import { CITY, areas, categories, type SearchFilters } from "@/lib/mock-data";
 import { rentalDays } from "@/lib/pricing";
 
-export const metadata: Metadata = { title: "Search" };
+/**
+ * Category and area pages ("Rent drones in Satellite, Ahmedabad") are landing pages worth indexing.
+ * Text searches, dates, sort and price filters only make endless near-copies of them, so those
+ * stay out of the index (still followed) and point their canonical at the clean page.
+ */
+export async function generateMetadata(props: PageProps<"/search">): Promise<Metadata> {
+  const params = await props.searchParams;
+  const category = categories.find((c) => c.slug === one(params.category));
+  const area = areas.find((a) => a === one(params.area));
+
+  const what = category ? CATEGORY_SEARCH_NAME[category.slug] : "gadgets";
+  const where = area ? `${area}, ${CITY}` : CITY;
+  // Never the ?q text: it would let anyone write the title and share card of a GearLoop link.
+  const title = `Rent ${what} in ${where}`;
+  const description = clampDescription([
+    `Rent ${what} from people near you in ${where}.`,
+    "Pay by the day; your deposit comes back on return.",
+    "Pick your dates to see what's free.",
+  ]);
+
+  const clean = new URLSearchParams();
+  if (category) clean.set("category", category.slug);
+  if (area) clean.set("area", area);
+  const canonical = clean.size ? `/search?${clean}` : "/search";
+  const filtered = Object.keys(params).some((key) => key !== "category" && key !== "area");
+
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    // A page's openGraph replaces the inherited one, so the default share card is named here.
+    openGraph: { title, description, url: canonical, images: "/opengraph-image" },
+    robots: filtered ? { index: false, follow: true } : undefined,
+  };
+}
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -23,6 +60,8 @@ const sorts = [
 ] as const;
 
 const priceCaps = [500, 800, 1200];
+/** How far ahead a rental can be searched (about 6 months). */
+const BOOKING_HORIZON_DAYS = 180;
 
 function one(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -67,8 +106,11 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
   const category = one(params.category);
   // Only known areas count, so a hand-edited URL can't empty the page silently.
   const area = areas.find((a) => a === one(params.area));
+  // The renter's own area (added by the "Nearest" link), used only to order results by distance.
+  const near = areas.find((a) => a === one(params.near));
   const delivery = one(params.delivery) === "1";
-  const maxPrice = Number(one(params.max)) || undefined;
+  // Only the offered caps: any other number would just make a new cache entry for the same results.
+  const maxPrice = priceCaps.find((cap) => cap === Number(one(params.max)));
   const sort: NonNullable<SearchFilters["sort"]> = sorts.find((s) => s.value === one(params.sort))?.value ?? "recommended";
 
   // Dates only count when both are present, in order and not in the past; otherwise they are ignored.
@@ -78,14 +120,17 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
   const inOrder = rawFrom !== undefined && rawTo !== undefined && rentalDays(rawFrom, rawTo) !== null;
   // "Today" must be read per request, never baked into a prerender.
   if (inOrder) await connection();
-  const pastDates = inOrder && rawFrom < todayInIndiaISO();
-  const dates = inOrder && !pastDates ? { from: rawFrom, to: rawTo } : undefined;
+  const today = inOrder ? todayInIndiaISO() : "";
+  const pastDates = inOrder && rawFrom < today;
+  // Bookings open BOOKING_HORIZON_DAYS ahead; later dates are ignored (and can't flood the search cache).
+  const tooFar = inOrder && !pastDates && rawTo > addDays(today, BOOKING_HORIZON_DAYS);
+  const dates = inOrder && !pastDates && !tooFar ? { from: rawFrom, to: rawTo } : undefined;
   const badDates = Boolean(rawFrom && rawTo && !inOrder);
 
-  const { suggestions, areaCounts } = searchOptions();
-  const results = searchItems({ q, category, area, delivery, maxPrice, sort, ...dates });
+  const { suggestions, areaCounts } = searchOptions(await listItems());
+  const results = await searchItems({ q, category, area, near, delivery, maxPrice, sort, ...dates });
   // Items that match everything except the dates: booked then, or not rentable for that many days.
-  const notFreeCount = dates ? searchItems({ q, category, area, delivery, maxPrice }).length - results.length : 0;
+  const notFreeCount = dates ? (await searchItems({ q, category, area, delivery, maxPrice })).length - results.length : 0;
 
   return (
     <>
@@ -99,6 +144,12 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
         initial={{ query: q, area: area ?? null, dates }}
       />
 
+      {tooFar && (
+        <p role="alert" className="mt-3 rounded-card bg-booked-wash px-3 py-2 text-sm text-booked-ink">
+          Bookings open up to 6 months ahead, so these results ignore your dates. Pick dates before{" "}
+          {formatShortDate(addDays(today, BOOKING_HORIZON_DAYS + 1))}.
+        </p>
+      )}
       {pastDates && (
         <p role="alert" className="mt-3 rounded-card bg-booked-wash px-3 py-2 text-sm text-booked-ink">
           The pickup date has passed, so these results ignore your dates. Pick today or a later day.
@@ -153,7 +204,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
             href={hrefWith(params, { max: maxPrice === cap ? undefined : String(cap) })}
             active={maxPrice === cap}
           >
-            Under ₹{cap}/day
+            Under {formatINR(cap)}/day
           </Chip>
         ))}
       </div>
@@ -165,20 +216,23 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
           {notFreeCount > 0 ? `. ${notFreeCount} more ${notFreeCount === 1 ? "isn't" : "aren't"} free for your dates.` : ""}
         </p>
         <div className="flex flex-wrap gap-1 text-sm" aria-label="Sort">
-          {sorts.map((s) => (
-            <Link
-              key={s.value}
-              href={hrefWith(params, { sort: s.value === "recommended" ? undefined : s.value })}
-              scroll={false}
-              aria-current={sort === s.value ? "true" : undefined}
-              className={cn(
-                "rounded-full px-3 py-1",
-                sort === s.value ? "bg-plate font-semibold text-ink" : "text-ink-soft hover:text-ink",
-              )}
-            >
-              {s.label}
-            </Link>
-          ))}
+          {sorts.map((s) => {
+            const SortLink = s.value === "distance" ? NearestSortLink : Link;
+            return (
+              <SortLink
+                key={s.value}
+                href={hrefWith(params, { sort: s.value === "recommended" ? undefined : s.value })}
+                scroll={false}
+                aria-current={sort === s.value ? "true" : undefined}
+                className={cn(
+                  "rounded-full px-3 py-1",
+                  sort === s.value ? "bg-plate font-semibold text-ink" : "text-ink-soft hover:text-ink",
+                )}
+              >
+                {s.label}
+              </SortLink>
+            );
+          })}
         </div>
       </div>
 

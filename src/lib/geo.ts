@@ -51,3 +51,10 @@ export function nearestArea(here: LatLng, areas: string[]): { area: string; km: 
   }
   return best && best.km <= NEAR_AREA_MAX_KM ? best : null;
 }
+
+/** Straight-line distance between two listed areas' centres, or null if either centre is unknown. */
+export function areaDistanceKm(from: string, to: string): number | null {
+  const a = AREA_CENTRES[from];
+  const b = AREA_CENTRES[to];
+  return a && b ? distanceKm(a, b) : null;
+}

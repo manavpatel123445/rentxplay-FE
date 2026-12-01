@@ -1,5 +1,6 @@
 import { getItem } from "@/lib/mock-data";
-import { rentalDays } from "@/lib/pricing";
+import { todayInIndiaISO } from "@/lib/dates";
+import { fitsRentalLength, overlapsUnavailable, rentalDays } from "@/lib/pricing";
 
 /** Why someone was sent to log in, so the page can say so. Read from the ?next path they return to. */
 export type LoginReason =
@@ -16,11 +17,22 @@ export function loginReason(next: string): LoginReason | null {
   const url = new URL(next, "http://gearloop.invalid");
   const itemMatch = /^\/items\/([^/]+)$/.exec(url.pathname);
   if (itemMatch) {
-    const item = getItem(decodeURIComponent(itemMatch[1]));
+    let id: string;
+    try {
+      id = decodeURIComponent(itemMatch[1]);
+    } catch {
+      // A malformed %-escape (e.g. "/items/%E0") is no item: show the plain page, don't crash it.
+      return null;
+    }
+    const item = getItem(id);
     if (!item) return null;
     const from = url.searchParams.get("from");
     const to = url.searchParams.get("to");
-    const dates = from && to && rentalDays(from, to) ? { from, to } : undefined;
+    const days = from && to ? rentalDays(from, to) : null;
+    // Only promise dates the booking panel will keep: not past, the right length, not booked.
+    const bookable =
+      from && to && days && from >= todayInIndiaISO() && fitsRentalLength(item, days) && !overlapsUnavailable(item, from, to);
+    const dates = bookable ? { from, to } : undefined;
     return { kind: "booking", itemTitle: item.title, dates };
   }
   const page = pages.find((p) => url.pathname === p.prefix || url.pathname.startsWith(`${p.prefix}/`));

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ItemDistance } from "@/components/location/item-distance";
 import { Suspense } from "react";
 import { BookingPanel } from "@/components/items/booking-panel";
 import { ItemImage } from "@/components/items/item-image";
@@ -12,16 +13,39 @@ import { getSession } from "@/lib/auth/session";
 import type { Item } from "@/lib/types";
 import { firstName, formatINR } from "@/lib/format";
 import { dayRate, fitsRentalLength, lateFeePerDay, rentFor } from "@/lib/pricing";
-import { categoryName, getItem, items } from "@/lib/mock-data";
+import { getItem, listItems } from "@/lib/data/items";
+import { CITY, categoryName } from "@/lib/mock-data";
+import { clampDescription } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site";
+import { JsonLd } from "@/components/seo/json-ld";
 
-export function generateStaticParams() {
-  return items.map((item) => ({ id: item.id }));
+export async function generateStaticParams() {
+  return (await listItems()).map((item) => ({ id: item.id }));
 }
 
+/**
+ * Title, description and share card for each listing. Calling notFound() here, before the page
+ * streams, gives crawlers a real 404 for removed items (the share image comes from opengraph-image.tsx).
+ */
 export async function generateMetadata(props: PageProps<"/items/[id]">): Promise<Metadata> {
   const { id } = await props.params;
-  const item = getItem(id);
-  return { title: item ? `Rent ${item.title}` : "Item not found" };
+  const item = await getItem(id);
+  if (!item) notFound();
+
+  const title = `Rent ${item.title}`;
+  // Most useful facts first; clampDescription drops whole sentences to stay within ~160 characters.
+  const description = clampDescription([
+    `${item.title} for rent in ${item.area}, ${CITY}.`,
+    `${formatINR(item.prices.oneDay)} a day, ${formatINR(item.prices.sevenPlus)} a day for 7+ days.`,
+    `${formatINR(item.deposit)} refundable deposit.`,
+    `Rated ${item.rating.toFixed(1)} from ${item.reviewCount} reviews.`,
+  ]);
+  return {
+    title,
+    description,
+    alternates: { canonical: `/items/${item.id}` },
+    openGraph: { title, description, url: `/items/${item.id}`, type: "website" },
+  };
 }
 
 export default function ItemPage(props: PageProps<"/items/[id]">) {
@@ -46,7 +70,7 @@ function ItemSkeleton() {
 
 async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const item = getItem(id);
+  const item = await getItem(id);
   if (!item) notFound();
 
   // Prices for each rental length, so renters see the saving without doing the maths.
@@ -56,6 +80,7 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-24 md:pt-10 lg:pb-10">
+      <JsonLd data={itemJsonLd(item)} />
       <nav aria-label="Breadcrumb" className="text-sm text-ink-soft">
         <Link href="/search" className="hover:text-ink">
           Search
@@ -86,8 +111,8 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
             <div>
               <dt className="sr-only">Owner and location</dt>
               <dd className="text-ink-soft">
-                Lent by <span className="font-semibold text-ink">{firstName(item.owner.name)}</span> in {item.area},{" "}
-                {item.distanceKm.toFixed(1)} km away
+                Lent by <span className="font-semibold text-ink">{firstName(item.owner.name)}</span> in {item.area}
+                <ItemDistance area={item.area} afterComma fallbackKm={item.distanceKm} />
               </dd>
             </div>
             <div>
@@ -240,4 +265,69 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
 async function ViewerBookingPanel({ item }: { item: Item }) {
   const user = await getSession();
   return <BookingPanel item={item} loggedIn={Boolean(user)} />;
+}
+
+/**
+ * schema.org data for a listing: the item as a Product with its day rate, rating and reviews,
+ * plus the breadcrumb trail. Lets search results show price and stars next to the link.
+ */
+function itemJsonLd(item: Item) {
+  const url = `${SITE_URL}/items/${item.id}`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Product",
+        "@id": `${url}#product`,
+        name: item.title,
+        description: item.description,
+        sku: item.code,
+        category: categoryName(item.category),
+        image: `${url}/opengraph-image`,
+        url,
+        offers: {
+          "@type": "Offer",
+          url,
+          price: item.prices.oneDay,
+          priceCurrency: "INR",
+          areaServed: { "@type": "City", name: CITY },
+          // It's a rental: the price is per day.
+          priceSpecification: {
+            "@type": "UnitPriceSpecification",
+            price: item.prices.oneDay,
+            priceCurrency: "INR",
+            unitCode: "DAY",
+          },
+        },
+        ...(item.reviewCount > 0 && {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: item.rating,
+            reviewCount: item.reviewCount,
+            bestRating: 5,
+          },
+        }),
+        review: item.reviews.map((r) => ({
+          "@type": "Review",
+          author: { "@type": "Person", name: r.author },
+          datePublished: r.date,
+          reviewBody: r.text,
+          reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5 },
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Search", item: `${SITE_URL}/search` },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: categoryName(item.category),
+            item: `${SITE_URL}/search?category=${item.category}`,
+          },
+          { "@type": "ListItem", position: 3, name: item.title, item: url },
+        ],
+      },
+    ],
+  };
 }

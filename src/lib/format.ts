@@ -23,3 +23,8 @@ export function firstName(name: string) {
 export function formatShortDate(iso: string) {
   return shortDate.format(new Date(`${iso}T00:00:00Z`));
 }
+
+/** 0.4 -> "Under 1 km", 3.44 -> "3.4 km". */
+export function formatKm(km: number) {
+  return km < 1 ? "Under 1 km" : `${km.toFixed(1)} km`;
+}

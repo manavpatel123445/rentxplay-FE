@@ -12,6 +12,8 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 // No default-src either: it is the fallback for script-src and would block Next.js's inline scripts.
 const contentSecurityPolicy = [
   "base-uri 'self'",
+  // Fetches, Server Actions and the dev hot-reload socket only go to GearLoop itself.
+  "connect-src 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
@@ -32,10 +34,12 @@ const securityHeaders = [
 /**
  * Cloudflare quick tunnels (`cloudflared tunnel --url http://localhost:3000`) for sharing the dev
  * server. Next.js blocks dev resources (hot reload) and Server Actions (log in, sign up) from any
- * host but its own, so the tunnel's random *.trycloudflare.com name must be allowed. Development
- * only: in production the Server Actions origin check stays strict.
+ * host but its own, so the tunnel's host must be allowed. Allow only your own tunnel, never
+ * *.trycloudflare.com: anyone can open a tunnel there and would pass the origin check too. Start the
+ * dev server with DEV_TUNNEL_HOST=<your-name>.trycloudflare.com. Development only: in production
+ * the Server Actions origin check stays strict.
  */
-const DEV_TUNNEL_HOSTS = ["*.trycloudflare.com"];
+const DEV_TUNNEL_HOSTS = process.env.DEV_TUNNEL_HOST ? [process.env.DEV_TUNNEL_HOST] : [];
 
 const baseConfig: NextConfig = {
   cacheComponents: true,

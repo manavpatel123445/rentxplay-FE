@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { CategoryTiles, type CategoryTile } from "@/components/home/category-tiles";
 import { Hero } from "@/components/home/hero";
@@ -7,8 +8,11 @@ import { ItemCard, ItemCardCompact } from "@/components/items/item-card";
 import { RevealGroup, RevealItem } from "@/components/motion/reveal";
 import { searchOptions } from "@/components/search/search-options";
 import { ArrowIcon } from "@/components/ui/icons";
-import { CITY, areas, categories, items } from "@/lib/mock-data";
+import { listItems } from "@/lib/data/items";
+import { CITY, areas, categories } from "@/lib/mock-data";
 import { lowestDayRate } from "@/lib/pricing";
+import { SITE_URL } from "@/lib/site";
+import { JsonLd } from "@/components/seo/json-ld";
 
 const steps = [
   { title: "Ask the owner", text: "Pick your dates and send a request. Nothing is charged yet." },
@@ -50,10 +54,42 @@ const safeguards = [
   },
 ];
 
+export const metadata: Metadata = {
+  title: { absolute: "GearLoop: rent cameras, consoles and drones in Ahmedabad" },
+  description:
+    "Rent cameras, PS5s, drones, laptops and more from people near you in Ahmedabad. Pay by the day; your deposit comes back on return.",
+  alternates: { canonical: "/" },
+  openGraph: { url: "/", images: "/opengraph-image" },
+};
+
+/** The site and its search box for search engines (sitelinks search box), plus who runs it. */
+const siteJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      name: "GearLoop",
+      url: SITE_URL,
+      potentialAction: {
+        "@type": "SearchAction",
+        target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/search?q={search_term_string}` },
+        "query-input": "required name=search_term_string",
+      },
+    },
+    {
+      "@type": "Organization",
+      name: "GearLoop",
+      url: SITE_URL,
+      areaServed: { "@type": "City", name: "Ahmedabad" },
+    },
+  ],
+};
+
 /** Section spacing varies on purpose (64 / 96 / 128px from tablet up), so the page has a rhythm. */
-export default function HomePage() {
+export default async function HomePage() {
+  const items = await listItems();
   const popular = items.filter((item) => item.popular);
-  const { suggestions, areaCounts } = searchOptions();
+  const { suggestions, areaCounts } = searchOptions(items);
 
   const tiles: CategoryTile[] = categories.flatMap((c) => {
     const inCategory = items.filter((item) => item.category === c.slug);
@@ -71,6 +107,7 @@ export default function HomePage() {
 
   return (
     <>
+      <JsonLd data={siteJsonLd} />
       <Hero
         suggestions={suggestions}
         categories={categories}

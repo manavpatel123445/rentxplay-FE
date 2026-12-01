@@ -5,6 +5,7 @@ import { CheckIcon } from "@/components/ui/icons";
 import { firstName, formatINR } from "@/lib/format";
 import { rentFor, rentalDays } from "@/lib/pricing";
 import type { Item } from "@/lib/types";
+import { ItemDistance } from "@/components/location/item-distance";
 import { AvailabilityNote } from "./availability-note";
 import { ItemImage } from "./item-image";
 
@@ -58,7 +59,7 @@ export function ItemCard({
             Lent by <span className="font-semibold">{firstName(item.owner.name)}</span> in {item.area}
           </p>
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink-soft">
-            {item.distanceKm.toFixed(1)} km away
+            <ItemDistance area={item.area} fallbackKm={item.distanceKm} />
             {item.owner.verified && (
               <span className="inline-flex items-center gap-1 font-semibold text-ink">
                 <span aria-hidden className="grid size-4 place-items-center rounded-full bg-ok-wash text-ok-ink">

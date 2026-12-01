@@ -1,10 +1,10 @@
 import { ItemCard } from "@/components/items/item-card";
 import { ButtonLink } from "@/components/ui/button";
-import { items } from "@/lib/mock-data";
+import { listItems } from "@/lib/data/items";
 
 /** S03 edge state: the listing was removed or paused. Offers popular items instead (screen-states table, docs/02). */
-export default function ItemNotFound() {
-  const popular = items.filter((item) => item.popular).slice(0, 4);
+export default async function ItemNotFound() {
+  const popular = (await listItems()).filter((item) => item.popular).slice(0, 4);
   return (
     <div className="mx-auto max-w-6xl px-5 py-14">
       <div className="max-w-xl">

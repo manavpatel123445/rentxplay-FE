@@ -1,17 +1,23 @@
 import type { Metadata } from "next";
 import { ItemImage } from "@/components/items/item-image";
 import { ButtonLink } from "@/components/ui/button";
-import { getItem } from "@/lib/mock-data";
+import { getItem } from "@/lib/data/items";
 import { PHOTO_AVOID, PHOTO_COUNT, PHOTO_RULES, PHOTO_SHOTS } from "@/lib/photo-guide";
 
-export const metadata: Metadata = { title: "Lend" };
+export const metadata: Metadata = {
+  title: "Lend your gear in Ahmedabad",
+  description:
+    "Earn from cameras, consoles and gadgets you rarely use. Lend them to people near you in Ahmedabad, with a deposit protecting every rental.",
+  alternates: { canonical: "/lend" },
+  openGraph: { url: "/lend", images: "/opengraph-image" },
+};
 
 /**
  * Lend tab. Listing (S13) isn't built yet, so for now this gets owners ready: the photo guide,
  * with an example shot laid out the way the guide asks.
  */
-export default function LendPage() {
-  const example = getItem("sony-a7-iii-kit");
+export default async function LendPage() {
+  const example = await getItem("sony-a7-iii-kit");
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-10 md:py-16">

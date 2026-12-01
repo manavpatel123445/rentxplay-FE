@@ -2,9 +2,10 @@
 
 import { AnimatePresence, motion, type Variants } from "motion/react";
 import Image from "next/image";
+import Form from "next/form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { RangeCalendar, type Range } from "@/components/items/range-calendar";
 import { ArrowIcon, CalendarIcon, LocateIcon, PinIcon, SearchIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
@@ -126,10 +127,10 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
     }
   }
 
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
+  // <Form> (next/form) does the navigation: it builds /search?… from the fields, goes there
+  // client-side and prefetches the page while the bar is on screen. Here we only close the panels.
+  function onSubmit() {
     close();
-    router.push(searchHref());
   }
 
   function openArea() {
@@ -163,10 +164,9 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
       : "Add dates";
 
   return (
-    <form
+    <Form
       ref={formRef}
       action="/search"
-      method="get"
       role="search"
       onSubmit={onSubmit}
       onKeyDown={(event) => {
@@ -519,7 +519,7 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
           </motion.div>
         )}
       </AnimatePresence>
-    </form>
+    </Form>
   );
 }
 
