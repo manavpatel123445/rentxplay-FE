@@ -2,13 +2,14 @@ import { Suspense, type ReactNode } from "react";
 import { AuthPreviewProvider } from "@/components/auth/auth-preview";
 import { AuthSwitch, AuthSwitchFallback } from "@/components/auth/auth-switch";
 import { Pegboard, type PegItem } from "@/components/auth/pegboard";
-import { getItem } from "@/lib/data/items";
+import { getItemIfAvailable } from "@/lib/data/items";
 
 /** Shared by log in and sign up, so the switch and the pegboard stay put while the form changes. */
 export default async function AuthLayout({ children }: { children: ReactNode }) {
-  const pegged = await Promise.all(["sony-a7-iii-kit", "ps5-2-controllers", "dji-mini-3"].map((id) => getItem(id)));
+  // Decoration only: if the API can't answer, the board is just empty and the form still works.
+  const pegged = await Promise.all(["sony-a7-iii-kit", "ps5-2-controllers", "dji-mini-3"].map((id) => getItemIfAvailable(id)));
   const pegItems: PegItem[] = pegged.flatMap((item) =>
-    item ? [{ id: item.id, title: item.title, dayPrice: item.prices.oneDay }] : [],
+    item ? [{ id: item.id, title: item.title, dayPrice: item.prices.oneDay, photoUrl: item.photoUrl }] : [],
   );
 
   return (

@@ -11,8 +11,14 @@ export const REFRESH_COOKIE = "gl_refresh";
 export const METHOD_COOKIE = "gl_signin";
 /** A one-time notice to show after a redirect (e.g. "your password no longer works"). */
 export const NOTICE_COOKIE = "gl_notice";
-/** Google Sign-In nonces this browser was given, newest first. */
-export const NONCE_COOKIE = "gl_gnonce";
+/**
+ * One "Continue with Google" round trip in progress: state, nonce, PKCE verifier, where to go next
+ * and whether it signs in or connects. Set by /auth/google/start, read once by the callback. One
+ * cookie per round trip, named after its state (see flowCookieName), so two tabs don't clash.
+ */
+export const GOOGLE_FLOW_COOKIE = "gl_gflow";
+/** Set when the API says Google sign-in is off, so the button stays hidden for a while. Not a secret. */
+export const GOOGLE_OFF_COOKIE = "gl_google_off";
 /**
  * The email of an account that must log in with its password before Google can be connected
  * (LINK_REQUIRES_PASSWORD), so the login form can fill it in. Cleared when a session starts.

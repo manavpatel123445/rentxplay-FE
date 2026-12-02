@@ -1,4 +1,4 @@
-import { getItem } from "@/lib/mock-data";
+import { getItemIfAvailable } from "@/lib/data/items";
 import { todayInIndiaISO } from "@/lib/dates";
 import { fitsRentalLength, overlapsUnavailable, rentalDays } from "@/lib/pricing";
 
@@ -13,7 +13,7 @@ const pages: { prefix: string; what: string }[] = [
 ];
 
 /** `next` must already have passed `safeNext`. Unknown paths give no reason, and the page stays plain. */
-export function loginReason(next: string): LoginReason | null {
+export async function loginReason(next: string): Promise<LoginReason | null> {
   const url = new URL(next, "http://gearloop.invalid");
   const itemMatch = /^\/items\/([^/]+)$/.exec(url.pathname);
   if (itemMatch) {
@@ -24,7 +24,8 @@ export function loginReason(next: string): LoginReason | null {
       // A malformed %-escape (e.g. "/items/%E0") is no item: show the plain page, don't crash it.
       return null;
     }
-    const item = getItem(id);
+    // Optional: without the API, the page just doesn't say which item.
+    const item = await getItemIfAvailable(id);
     if (!item) return null;
     const from = url.searchParams.get("from");
     const to = url.searchParams.get("to");

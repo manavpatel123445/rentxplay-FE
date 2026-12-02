@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { dismissNotice } from "@/lib/auth/actions";
 
 /**
@@ -24,13 +25,9 @@ export function NoticeBar({ message }: { message: string | null }) {
     <div role="status" className="border-b border-rule bg-ok-wash">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3 text-sm">
         <p className="font-medium text-ok-ink">{shown}</p>
-        <button
-          type="button"
-          onClick={() => setShown(null)}
-          className="h-9 shrink-0 rounded-full px-3 font-semibold text-ink transition-colors hover:bg-card"
-        >
+        <Button type="button" variant="plain" size="sm" onClick={() => setShown(null)} className="shrink-0">
           Close notice
-        </button>
+        </Button>
       </div>
     </div>
   );

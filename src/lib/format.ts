@@ -24,6 +24,11 @@ export function formatShortDate(iso: string) {
   return shortDate.format(new Date(`${iso}T00:00:00Z`));
 }
 
+/** 4.8 -> "4.8 ★"; null (no reviews yet) -> "New". */
+export function formatRating(rating: number | null) {
+  return rating === null ? "New" : `${rating.toFixed(1)} ★`;
+}
+
 /** 0.4 -> "Under 1 km", 3.44 -> "3.4 km". */
 export function formatKm(km: number) {
   return km < 1 ? "Under 1 km" : `${km.toFixed(1)} km`;

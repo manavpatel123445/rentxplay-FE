@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { safeNext } from "@/lib/auth/validate";
 import { cn } from "@/lib/cn";
+import { spring } from "@/lib/motion";
 
 const tabs = [
   { href: "/login", label: "Log in" },
@@ -37,7 +38,7 @@ export function AuthSwitch() {
             {active && (
               <motion.span
                 layoutId="auth-switch-pill"
-                transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                transition={spring.slide}
                 className="absolute inset-0 rounded-full bg-ink"
               />
             )}

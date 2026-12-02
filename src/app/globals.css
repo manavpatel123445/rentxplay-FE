@@ -39,6 +39,19 @@
   --font-sans: var(--font-plex-sans), system-ui, sans-serif;
   --font-display: var(--font-archivo), var(--font-plex-sans), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  /*
+   * Type sizes beyond Tailwind's scale. text-hero: the home headline. text-quote: the big renter
+   * quote. text-code: tag codes and small mono labels (GL-0421, "Renter's copy"). text-map: area
+   * labels on the drawn map only. leading-display: tight headings at text-5xl and up.
+   */
+  --text-hero: clamp(2.75rem, 7vw, 5.25rem);
+  --text-hero--line-height: 0.95;
+  --text-quote: clamp(1.875rem, 4.5vw, 3.25rem);
+  --text-quote--line-height: 1.05;
+  --text-code: 11px;
+  --text-map: 10px;
+  --leading-display: 0.95;
 }
 
 body {
@@ -105,4 +118,16 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-action);
   outline-offset: 2px;
+}
+
+/*
+ * Fields the browser's password manager filled in: keep its fill, but on our card stock instead of
+ * Chrome's blue (which can't be set with background-color, hence the inset shadow).
+ */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-ink);
+  caret-color: var(--color-ink);
+  box-shadow: 0 0 0 1000px var(--color-card) inset;
 }

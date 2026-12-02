@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { LogOutForm } from "@/components/auth/log-out-form";
 import { cn } from "@/lib/cn";
+import { spring } from "@/lib/motion";
 
 const links = [
   { href: "/account", label: "Your account" },
@@ -69,7 +70,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
             initial={{ opacity: 0, y: -6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.97 }}
-            transition={{ type: "spring", stiffness: 520, damping: 36 }}
+            transition={spring.snap}
             style={{ originX: 1, originY: 0 }}
             className="absolute top-full right-0 z-30 mt-2 w-64 rounded-card border border-rule bg-card p-2"
           >

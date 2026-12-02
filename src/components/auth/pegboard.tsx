@@ -5,9 +5,11 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef } from "react";
 import { formatINR } from "@/lib/format";
+import { itemPhoto } from "@/lib/item-photo";
 import { useAuthPreview } from "./auth-preview";
+import { duration } from "@/lib/motion";
 
-export type PegItem = { id: string; title: string; dayPrice: number };
+export type PegItem = { id: string; title: string; dayPrice: number; photoUrl: string | null };
 
 /**
  * Where each hanging item sits. The tag hangs right of centre, which leaves the top-left free for
@@ -59,7 +61,7 @@ function HangingItem({ item, className, rotate }: { item: PegItem; className: st
       <span className="mx-auto block h-5 w-0.5 bg-ink-soft" />
       <div style={{ rotate: `${rotate}deg` }} className="origin-top rounded-card border border-rule bg-card p-2">
         <div className="relative aspect-square overflow-hidden rounded-card bg-plate">
-          <Image src={`/items/${item.id}.svg`} alt="" fill unoptimized sizes="144px" className="object-cover" />
+          <Image src={itemPhoto(item)} alt="" fill unoptimized sizes="144px" className="object-cover" />
         </div>
         <p className="mt-2 truncate px-1 text-xs font-semibold">{item.title}</p>
         <p className="px-1 pb-0.5 text-xs text-ink-soft">{formatINR(item.dayPrice)} a day</p>
@@ -83,9 +85,9 @@ function OwnTag() {
     if (reduce) return;
     if (first.current) {
       first.current = false;
-      animate(scope.current, { rotate: [-8, 5, -2.5, 1, 0] }, { duration: 1.6, ease: "easeOut", delay: 0.15 });
+      animate(scope.current, { rotate: [-8, 5, -2.5, 1, 0] }, { duration: duration.sway, ease: "easeOut", delay: 0.15 });
     } else {
-      animate(scope.current, { rotate: [0, -1.6, 0.8, 0] }, { duration: 0.5, ease: "easeOut" });
+      animate(scope.current, { rotate: [0, -1.6, 0.8, 0] }, { duration: duration.slow, ease: "easeOut" });
     }
   }, [written, signup, reduce, animate, scope]);
 
@@ -96,7 +98,7 @@ function OwnTag() {
       <motion.div ref={scope} className="-mt-[23px] origin-[50%_23px]">
         <div className="relative w-[300px] bg-tag px-8 pt-14 tag-v">
           <span className="tag-hole top-4 left-1/2 -translate-x-1/2" />
-          <p className="text-sm font-semibold text-ink/60">Renter in Ahmedabad</p>
+          <p className="text-sm font-semibold text-ink">Renter in Ahmedabad</p>
           <p className="type-condensed mt-2 min-h-[2.75rem] border-b-2 border-ink pt-2 pb-1 text-xl leading-tight font-extrabold [overflow-wrap:anywhere]">
             {written || <span className="text-ink/30">you@example.com</span>}
           </p>

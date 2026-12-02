@@ -2,7 +2,9 @@
 
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { fieldBox } from "@/components/ui/field";
 import { useOfflineGuard } from "@/components/ui/use-offline-guard";
+import { cn } from "@/lib/cn";
 import { reportListing } from "@/lib/reports/actions";
 import { MAX_REPORT_DETAILS, REPORT_REASONS, type ReportState } from "@/lib/reports/reasons";
 
@@ -67,7 +69,7 @@ export function ReportListing({ itemId }: { itemId: string }) {
         rows={3}
         maxLength={MAX_REPORT_DETAILS}
         defaultValue={state.values?.details}
-        className="mt-1 w-full rounded-input border border-rule bg-card px-3 py-2 text-sm focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
+        className={cn(fieldBox(), "mt-1 block w-full px-3 py-2 text-sm focus-visible:outline-none!")}
       />
       {error && (
         <p role="alert" className="mt-2 text-sm text-booked-ink">
@@ -75,16 +77,12 @@ export function ReportListing({ itemId }: { itemId: string }) {
         </p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" loading={pending}>
           {pending ? "Sending report…" : "Send report"}
         </Button>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold hover:bg-plate"
-        >
+        <Button type="button" variant="plain" onClick={() => setOpen(false)}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );

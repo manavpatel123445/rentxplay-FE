@@ -40,7 +40,8 @@ export function Hero({
     return () => clearInterval(timer);
   }, [paused, suggestions.length]);
 
-  const featured = suggestions[index];
+  // Undefined only with an empty catalogue: no example in the search box and no swinging tag then.
+  const featured = suggestions.at(index);
 
   return (
     <section aria-labelledby="hero-title" className="mx-auto max-w-6xl px-5 pt-8 pb-14 md:pt-14 md:pb-20">
@@ -54,7 +55,7 @@ export function Hero({
         >
           <h1
             id="hero-title"
-            className="type-condensed max-w-3xl text-[clamp(2.75rem,7vw,5.25rem)] leading-[0.95] font-extrabold tracking-tight"
+            className="type-condensed max-w-3xl text-hero font-extrabold tracking-tight"
           >
             Rent gadgets from people near you
           </h1>
@@ -66,14 +67,14 @@ export function Hero({
               categories={categories}
               areas={areas}
               city={city}
-              example={featured.title}
+              example={featured?.title}
             />
           </div>
 
           <PromiseTicket />
         </div>
 
-        <HeroTag item={featured} eager={index === 0} onHoverChange={setOnTag} />
+        {featured && <HeroTag item={featured} eager={index === 0} onHoverChange={setOnTag} />}
       </div>
 
       {/* Where the gear is: each area links to its search results. */}

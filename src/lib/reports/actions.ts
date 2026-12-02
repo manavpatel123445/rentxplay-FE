@@ -2,7 +2,8 @@
 
 import { headers } from "next/headers";
 import { getSession } from "@/lib/auth/session";
-import { getItem } from "@/lib/mock-data";
+import { ApiError } from "@/lib/api/client";
+import { getItem } from "@/lib/data/items";
 import { allow } from "@/lib/rate-limit";
 import { MAX_REPORT_DETAILS, isReportReason, type ReportState } from "./reasons";
 
@@ -23,7 +24,14 @@ export async function reportListing(_prev: ReportState, formData: FormData): Pro
   const details = typeof rawDetails === "string" ? rawDetails.trim() : "";
   const values = { reason: typeof reason === "string" ? reason : undefined, details };
 
-  if (typeof itemId !== "string" || !getItem(itemId)) {
+  let found: boolean;
+  try {
+    found = typeof itemId === "string" && (await getItem(itemId)) !== null;
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return { error: "We couldn't check this listing just now. Wait a moment, then try again.", values };
+  }
+  if (!found) {
     return { error: "We couldn't find this listing. Reload the page and try again.", values };
   }
   if (typeof reason !== "string" || !isReportReason(reason)) {

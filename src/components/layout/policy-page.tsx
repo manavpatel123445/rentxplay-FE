@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export function PolicyPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
   return (
     <article className="mx-auto max-w-2xl px-5 py-10 md:py-16">
-      <h1 className="type-condensed text-5xl leading-[0.95] font-extrabold tracking-tight">{title}</h1>
+      <h1 className="type-condensed text-5xl leading-display font-extrabold tracking-tight">{title}</h1>
       <p className="mt-3 font-mono text-sm text-ink-soft">Last updated {updated}</p>
       <p className="mt-6 rounded-card border border-rule bg-card px-4 py-3 text-sm text-ink-soft">
         This is a draft while GearLoop is in testing. It will be reviewed before launch.

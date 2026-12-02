@@ -4,7 +4,7 @@ import { RevealGroup, RevealItem } from "@/components/motion/reveal";
 import { formatINR } from "@/lib/format";
 
 /** `fromRate` is the cheapest per-day rate in the category (from `lowestDayRate`). */
-export type CategoryTile = { slug: string; name: string; fromRate: number; imageId: string };
+export type CategoryTile = { slug: string; name: string; fromRate: number; imageUrl: string };
 
 /** String lengths (px) and tilts (deg), so the tags hang unevenly like on a real rail. Static: no motion. */
 const DROPS = [20, 48, 30, 56, 24, 42, 34];
@@ -43,7 +43,7 @@ export function CategoryTiles({ tiles }: { tiles: CategoryTile[] }) {
               <span className="tag-v relative flex flex-col bg-card px-2 pt-7 pb-3">
                 <span className="tag-hole top-2.5 left-1/2 -translate-x-1/2" aria-hidden />
                 <span className="relative block aspect-square overflow-hidden rounded-card bg-paper">
-                  <Image src={`/items/${tile.imageId}.svg`} alt="" fill unoptimized sizes="160px" className="object-cover" />
+                  <Image src={tile.imageUrl} alt="" fill unoptimized sizes="160px" className="object-cover" />
                 </span>
                 <span className="mt-2 px-1 font-semibold group-hover:underline">{tile.name}</span>
                 <span className="px-1 text-sm text-ink-soft">From {formatINR(tile.fromRate)} a day</span>

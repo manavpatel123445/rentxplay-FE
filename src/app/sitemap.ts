@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { listItems } from "@/lib/data/items";
-import { categories } from "@/lib/mock-data";
+import { categories } from "@/lib/catalogue";
 import { SITE_URL } from "@/lib/site";
 
 /** /sitemap.xml: the pages worth finding from a search engine. Account and auth pages are left out. */

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Page not found", robots: { index: false } };
@@ -12,12 +11,9 @@ export default function NotFound() {
       <p className="mt-3 text-ink-soft">The link may be mistyped or out of date.</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <ButtonLink href="/search">Browse items</ButtonLink>
-        <Link
-          href="/"
-          className="inline-flex h-10 items-center rounded-full px-5 text-sm font-semibold text-action hover:bg-action-wash"
-        >
+        <ButtonLink href="/" variant="quiet">
           Go to the home page
-        </Link>
+        </ButtonLink>
       </div>
     </div>
   );

@@ -25,8 +25,8 @@ export type Review = {
   text: string;
   /** ISO date the review was written. */
   date: string;
-  /** How long the rental lasted, shown as a "Returned in X days" stamp. */
-  rentalDays: number;
+  /** How long the rental lasted, shown as a "Returned in X days" stamp. Not sent by the API yet. */
+  rentalDays?: number;
 };
 
 export type Item = {
@@ -34,6 +34,8 @@ export type Item = {
   /** Printed on the owner's GearLoop tag and shown in listing photos, e.g. "GL-0421". */
   code: string;
   title: string;
+  /** The cover photo from the API, or null; see itemPhoto() in src/lib/item-photo.ts. */
+  photoUrl: string | null;
   category: CategorySlug;
   description: string;
   inTheBox: string[];
@@ -46,9 +48,12 @@ export type Item = {
   minDays: number;
   maxDays: number;
   area: string;
-  distanceKm: number;
-  owner: { name: string; rating: number; rentals: number; verified: boolean; replyHours: number };
-  rating: number;
+  /** From the city centre to the item's area, or null for an area we have no centre for. */
+  distanceKm: number | null;
+  /** `rating` is null until someone has reviewed them. */
+  owner: { name: string; rating: number | null; rentals: number; verified: boolean; replyHours: number };
+  /** Null until the item has a review. */
+  rating: number | null;
   reviewCount: number;
   popular: boolean;
   /** Booked or blocked date ranges, ISO dates, inclusive. */

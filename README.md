@@ -31,27 +31,30 @@ httpOnly session cookies, never a token.
 | `API_URL` | server | API base URL, e.g. `http://localhost:4000/api/v1`. Required in production. |
 | `WEB_PROXY_SECRET` | server | Same value as the API's `WEB_PROXY_SECRET` (32+ random characters). Lets the API rate-limit each visitor by their own IP, and makes it require the Google nonce. |
 | `CLIENT_IP_HEADER` / `TRUSTED_PROXY_COUNT` | server | Where the visitor's IP comes from: a header only the platform sets (e.g. `cf-connecting-ip`), or the Nth entry from the right of `x-forwarded-for` (default 1). Set to match your hosting, or visitors can pick their own rate-limit IP. |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | browser | Web OAuth client id for "Continue with Google". Leave empty to hide the button. |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | browser | Web OAuth client id for "Continue with Google" (public). Leave empty to hide the button. |
+| `SITE_URL` | server | The site's public origin. Also builds Google's redirect URI, `<SITE_URL>/auth/google/callback`; local dev uses `http://localhost:3000`. |
 
-To run against a local API: in `GearLoop-BE`, set `WEB_PROXY_SECRET` and `GOOGLE_CLIENT_IDS` in its
+To run against a local API: in `GearLoop-BE`, set `WEB_PROXY_SECRET`, `GOOGLE_CLIENT_IDS` and `GOOGLE_CLIENT_SECRET` in its
 `.env` and run `npm run dev` (port 4000); then `npm run dev` here.
 
 ### Setting up Continue with Google
 
-Google Identity Services runs in popup mode (with FedCM), so no redirect URI is needed.
+Our own button sends the whole page to Google and back (OAuth authorization code flow with PKCE,
+like Medium): `/auth/google/start` redirects to Google's account chooser, and Google returns to
+`/auth/google/callback`, which hands the one-time code to the API. No Google script runs on our
+pages. The client secret lives only in the API.
 
 1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), pick or create the
    project, then set up the **OAuth consent screen**: app name (RentXPlay), support email, logo,
    the home page, privacy policy and terms of service URLs, and the authorised domain `rentxplay.in`.
    Scopes: only `openid`, `email` and `profile`. Publish the app when you go live.
-2. **Create credentials → OAuth client ID → Web application.** Under **Authorized JavaScript
-   origins** add `http://localhost:3000`, `http://localhost`, your staging origin and
-   `https://rentxplay.in`. Leave **Authorized redirect URIs** empty.
-3. Put the client id in `NEXT_PUBLIC_GOOGLE_CLIENT_ID` here, and add the same id to the API's
-   `GOOGLE_CLIENT_IDS` (comma-separated with the Android and iOS ids).
-
-The CSP in `next.config.ts` allows `https://accounts.google.com/gsi/` in `connect-src` and
-`frame-src`; keep `Referrer-Policy: strict-origin-when-cross-origin`, as Google checks the origin.
+2. **Create credentials → OAuth client ID → Web application.** Under **Authorized redirect URIs**
+   add `http://localhost:3000/auth/google/callback`, your staging origin's
+   `/auth/google/callback` and `https://rentxplay.in/auth/google/callback`. They must match
+   `SITE_URL` exactly, so browse the site at that address (`localhost`, not `127.0.0.1`).
+3. Put the client id in `NEXT_PUBLIC_GOOGLE_CLIENT_ID` here. In the API, add the same id to
+   `GOOGLE_CLIENT_IDS` (comma-separated with the Android and iOS ids) and put the client secret in
+   `GOOGLE_CLIENT_SECRET`. Never put the secret in this app.
 
 ## Learn More
 

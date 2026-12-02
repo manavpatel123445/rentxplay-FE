@@ -51,7 +51,7 @@ export function AreaMap({
         <path d="M33 -2 L 29 102" fill="none" stroke="var(--color-rule)" strokeWidth="3" vectorEffect="non-scaling-stroke" />
         <path d="M-2 47 C 30 44, 60 49, 102 45" fill="none" stroke="var(--color-rule)" strokeWidth="2" strokeDasharray="6 5" vectorEffect="non-scaling-stroke" />
       </svg>
-      <span aria-hidden className="absolute top-[30%] left-[74%] -rotate-[78deg] font-mono text-[10px] text-action">
+      <span aria-hidden className="absolute top-[30%] left-[74%] -rotate-[78deg] font-mono text-map text-action">
         Sabarmati
       </span>
 
@@ -62,7 +62,7 @@ export function AreaMap({
           const isSelected = selected === area.name;
           const label = `${area.name}, ${area.count} ${area.count === 1 ? "item" : "items"}${area.name === nearYou ? ", near you" : ""}`;
           const chip = cn(
-            "flex min-h-6 items-center gap-1 rounded-full border py-1 pr-1 pl-2 text-[11px] font-semibold whitespace-nowrap transition-colors sm:gap-1.5 sm:pl-2.5 sm:text-xs",
+            "flex min-h-6 items-center gap-1 rounded-full border py-1 pr-1 pl-2 text-code font-semibold whitespace-nowrap transition-colors sm:gap-1.5 sm:pl-2.5 sm:text-xs",
             isSelected ? "border-ink bg-ink text-paper" : "border-rule bg-card text-ink hover:border-ink",
           );
           const content = (
@@ -72,7 +72,7 @@ export function AreaMap({
               <span
                 aria-hidden
                 className={cn(
-                  "grid min-w-4 place-items-center rounded-full px-1 font-mono text-[10px] sm:min-w-5 sm:text-[11px]",
+                  "grid min-w-4 place-items-center rounded-full px-1 font-mono text-map sm:min-w-5 sm:text-code",
                   isSelected ? "bg-paper text-ink" : "bg-plate",
                 )}
               >
@@ -99,7 +99,7 @@ export function AreaMap({
           );
         })}
       </ul>
-      <p className="absolute right-2 bottom-1.5 font-mono text-[10px] text-ink-soft">Not to scale</p>
+      <p className="absolute right-2 bottom-1.5 font-mono text-map text-ink-soft">Not to scale</p>
     </div>
   );
 }

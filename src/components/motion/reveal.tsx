@@ -2,6 +2,7 @@
 
 import { motion, type Variants } from "motion/react";
 import type { ReactNode } from "react";
+import { spring } from "@/lib/motion";
 
 const group: Variants = {
   hidden: {},
@@ -10,7 +11,7 @@ const group: Variants = {
 
 const child: Variants = {
   hidden: { opacity: 0, y: 18 },
-  shown: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 260, damping: 26 } },
+  shown: { opacity: 1, y: 0, transition: spring.settle },
 };
 
 /** Fades its RevealItem children up one after another the first time they scroll into view. */

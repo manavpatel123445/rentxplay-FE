@@ -11,16 +11,18 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { getSession } from "@/lib/auth/session";
 import type { Item } from "@/lib/types";
-import { firstName, formatINR } from "@/lib/format";
+import { firstName, formatINR, formatRating } from "@/lib/format";
 import { dayRate, fitsRentalLength, lateFeePerDay, rentFor } from "@/lib/pricing";
 import { getItem, listItems } from "@/lib/data/items";
-import { CITY, categoryName } from "@/lib/mock-data";
+import { CITY, categoryName } from "@/lib/catalogue";
 import { clampDescription } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
 import { JsonLd } from "@/components/seo/json-ld";
 
 export async function generateStaticParams() {
-  return (await listItems()).map((item) => ({ id: item.id }));
+  const items = await listItems();
+  // At least one param is required. A build with no API (CI) has no items: this one renders a 404.
+  return items.length ? items.map((item) => ({ id: item.id })) : [{ id: "ps5-2-controllers" }];
 }
 
 /**
@@ -38,7 +40,7 @@ export async function generateMetadata(props: PageProps<"/items/[id]">): Promise
     `${item.title} for rent in ${item.area}, ${CITY}.`,
     `${formatINR(item.prices.oneDay)} a day, ${formatINR(item.prices.sevenPlus)} a day for 7+ days.`,
     `${formatINR(item.deposit)} refundable deposit.`,
-    `Rated ${item.rating.toFixed(1)} from ${item.reviewCount} reviews.`,
+    item.rating === null ? "New on GearLoop." : `Rated ${item.rating.toFixed(1)} from ${item.reviewCount} reviews.`,
   ]);
   return {
     title,
@@ -105,14 +107,19 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
             <div>
               <dt className="sr-only">Rating</dt>
               <dd>
-                <strong>{item.rating.toFixed(1)} ★</strong> <span className="text-ink-soft">from {item.reviewCount} reviews</span>
+                <strong>{formatRating(item.rating)}</strong>
+                {item.reviewCount > 0 ? (
+                  <span className="text-ink-soft"> from {item.reviewCount} reviews</span>
+                ) : (
+                  <span className="text-ink-soft"> listing, no reviews yet</span>
+                )}
               </dd>
             </div>
             <div>
               <dt className="sr-only">Owner and location</dt>
               <dd className="text-ink-soft">
                 Lent by <span className="font-semibold text-ink">{firstName(item.owner.name)}</span> in {item.area}
-                <ItemDistance area={item.area} afterComma fallbackKm={item.distanceKm} />
+                <ItemDistance area={item.area} afterComma fallbackKm={item.distanceKm ?? undefined} />
               </dd>
             </div>
             <div>
@@ -172,7 +179,10 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
                 )}
               </h2>
               <p className="text-sm text-ink-soft">
-                {item.owner.rating.toFixed(1)} ★ over {item.owner.rentals} rentals. Usually replies within {item.owner.replyHours}{" "}
+                {item.owner.rating === null
+                  ? `New owner, ${item.owner.rentals} ${item.owner.rentals === 1 ? "rental" : "rentals"} so far.`
+                  : `${item.owner.rating.toFixed(1)} ★ over ${item.owner.rentals} rentals.`}{" "}
+                Usually replies within {item.owner.replyHours}{" "}
                 {item.owner.replyHours === 1 ? "hour" : "hours"}. You get their phone number once you pay.
               </p>
             </div>
@@ -299,7 +309,7 @@ function itemJsonLd(item: Item) {
             unitCode: "DAY",
           },
         },
-        ...(item.reviewCount > 0 && {
+        ...(item.reviewCount > 0 && item.rating !== null && {
           aggregateRating: {
             "@type": "AggregateRating",
             ratingValue: item.rating,

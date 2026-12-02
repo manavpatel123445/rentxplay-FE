@@ -63,13 +63,15 @@ export function ReturnedStamp({
   days,
   className,
 }: {
-  days: number;
+  /** Not known for every review (the API doesn't send it yet): no stamp then. */
+  days?: number;
   className?: string;
 }) {
+  if (days === undefined) return null;
   return (
     <span
       className={cn(
-        "inline-block shrink-0 -rotate-6 rounded-card border-2 border-ok px-1.5 py-1 font-mono text-[11px] leading-none font-semibold whitespace-nowrap text-ok-ink",
+        "inline-block shrink-0 -rotate-6 rounded-card border-2 border-ok px-1.5 py-1 font-mono text-code leading-none font-semibold whitespace-nowrap text-ok-ink",
         className,
       )}
     >

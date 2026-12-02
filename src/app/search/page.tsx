@@ -9,9 +9,9 @@ import { searchOptions } from "@/components/search/search-options";
 import { cn } from "@/lib/cn";
 import { addDays, todayInIndiaISO } from "@/lib/dates";
 import { formatINR, formatShortDate } from "@/lib/format";
-import { listItems, searchItems } from "@/lib/data/items";
+import { listAreas, listItems, searchItems } from "@/lib/data/items";
 import { CATEGORY_SEARCH_NAME, clampDescription } from "@/lib/seo";
-import { CITY, areas, categories, type SearchFilters } from "@/lib/mock-data";
+import { CITY, categories, type SearchFilters } from "@/lib/catalogue";
 import { rentalDays } from "@/lib/pricing";
 
 /**
@@ -22,7 +22,7 @@ import { rentalDays } from "@/lib/pricing";
 export async function generateMetadata(props: PageProps<"/search">): Promise<Metadata> {
   const params = await props.searchParams;
   const category = categories.find((c) => c.slug === one(params.category));
-  const area = areas.find((a) => a === one(params.area));
+  const area = (await listAreas()).find((a) => a === one(params.area));
 
   const what = category ? CATEGORY_SEARCH_NAME[category.slug] : "gadgets";
   const where = area ? `${area}, ${CITY}` : CITY;
@@ -104,6 +104,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
   const q = one(params.q);
   const category = one(params.category);
+  const areas = await listAreas();
   // Only known areas count, so a hand-edited URL can't empty the page silently.
   const area = areas.find((a) => a === one(params.area));
   // The renter's own area (added by the "Nearest" link), used only to order results by distance.

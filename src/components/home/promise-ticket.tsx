@@ -16,7 +16,7 @@ export function PromiseTicket() {
     <div className="relative mt-6 flex max-w-xl overflow-hidden rounded-card border border-rule bg-card">
       <p className="flex w-[5.75rem] shrink-0 flex-col justify-center px-3 py-3 sm:w-24">
         <span className="type-condensed text-base leading-none font-extrabold sm:text-lg">GearLoop</span>
-        <span className="mt-1 font-mono text-[11px] text-ink-soft">Renter&apos;s copy</span>
+        <span className="mt-1 font-mono text-code text-ink-soft">Renter&apos;s copy</span>
       </p>
 
       {/* Perforation, with a half-punched notch at each end. */}

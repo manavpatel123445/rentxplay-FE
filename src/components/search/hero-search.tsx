@@ -7,12 +7,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { RangeCalendar, type Range } from "@/components/items/range-calendar";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { ArrowIcon, CalendarIcon, LocateIcon, PinIcon, SearchIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { localTodayISO } from "@/lib/dates";
 import { formatINR, formatShortDate } from "@/lib/format";
 import { AreaMap } from "./area-map";
 import { useLocationArea, type LocateStatus } from "./use-location-area";
+import { itemPhoto } from "@/lib/item-photo";
+import { duration, ease, spring } from "@/lib/motion";
 
 /** What the search box needs to know about an item. Comes from the server (later: GET /items). */
 export type Suggestion = {
@@ -23,6 +26,7 @@ export type Suggestion = {
   dayPrice: number;
   weekRate: number;
   popular: boolean;
+  photoUrl: string | null;
 };
 
 type Props = {
@@ -47,7 +51,7 @@ const panelMotion = {
   initial: { opacity: 0, y: -8, scale: 0.98 },
   animate: { opacity: 1, y: 0, scale: 1 },
   exit: { opacity: 0, y: -6, scale: 0.98 },
-  transition: { type: "spring", stiffness: 520, damping: 36 },
+  transition: spring.snap,
 } as const;
 
 const list: Variants = { hidden: {}, shown: { transition: { staggerChildren: 0.035 } } };
@@ -235,7 +239,7 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
                         initial={{ y: "110%", opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
                         exit={{ y: "-110%", opacity: 0 }}
-                        transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                        transition={spring.slide}
                         className="truncate font-semibold text-ink"
                       >
                         {example}
@@ -271,7 +275,7 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
                 // With `initial`, the area comes from the URL or a pick in the list, never automatically: no slide needed.
                 initial={initial ? false : { opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25, ease: "easeOut" }}
+                transition={{ duration: duration.base, ease: ease.out }}
                 className={cn("block truncate text-sm font-semibold", !area && "text-ink-soft")}
               >
                 {area ?? "Anywhere"}
@@ -306,7 +310,7 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
           <motion.button
             type="submit"
             whileTap={{ scale: 0.95 }}
-            className="inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-action px-6 font-semibold text-card transition-colors hover:bg-action-dark sm:w-auto"
+            className={cn(buttonStyles({ size: "lg" }), "w-full shrink-0 sm:w-auto")}
           >
             <SearchIcon className="size-5 sm:hidden" />
             Search
@@ -351,7 +355,7 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
                   className={cn("flex items-center gap-3 rounded-card px-2 py-2", active === index && "bg-plate")}
                 >
                   <span className="relative size-12 shrink-0 overflow-hidden rounded-card bg-plate">
-                    <Image src={`/items/${s.id}.svg`} alt="" fill unoptimized sizes="48px" className="object-cover" />
+                    <Image src={itemPhoto(s)} alt="" fill unoptimized sizes="48px" className="object-cover" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">
@@ -505,16 +509,15 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
               maxDays={MAX_DAYS}
             />
             <div className="mt-3 flex justify-end">
-              <button
+              <Button
                 type="button"
                 onClick={() => {
                   close();
                   datesButtonRef.current?.focus();
                 }}
-                className="h-10 rounded-full bg-ink px-5 text-sm font-semibold text-paper"
               >
                 {dates ? "Use these dates" : "Close"}
-              </button>
+              </Button>
             </div>
           </motion.div>
         )}

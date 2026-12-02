@@ -1,12 +1,13 @@
 "use client";
 
 import { motion, type Variants } from "motion/react";
+import { duration, spring } from "@/lib/motion";
 
 const list: Variants = { hidden: {}, shown: { transition: { staggerChildren: 0.18 } } };
 const step: Variants = { hidden: { opacity: 0, y: 16 }, shown: { opacity: 1, y: 0 } };
 const punch: Variants = {
   hidden: { scale: 0.4 },
-  shown: { scale: 1, transition: { type: "spring", stiffness: 420, damping: 14 } },
+  shown: { scale: 1, transition: spring.pop },
 };
 
 /** A step number on a punched paper disc, like the hole in a rental tag. */
@@ -49,7 +50,7 @@ export function LoopSteps({ steps, caption }: { steps: { title: string; text: st
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
+          transition={{ duration: duration.slow }}
           className="absolute inset-x-0 top-[22px] bottom-0 rounded-full border-2 border-dashed border-paper/40"
         />
         <Arrow className="top-[23px] left-[37%]" />

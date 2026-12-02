@@ -1,9 +1,10 @@
 import Image from "next/image";
 import { cn } from "@/lib/cn";
+import { itemPhoto } from "@/lib/item-photo";
 import type { Item } from "@/lib/types";
 
 /**
- * Demo product illustration from /public/items until owners upload real photos (S3).
+ * The item's cover photo from the API, or the demo illustration in /public/items (see itemPhoto).
  * Pass `eager` for images visible when the page loads (Next.js 16 replaced `priority`).
  */
 export function ItemImage({
@@ -11,14 +12,14 @@ export function ItemImage({
   className,
   eager,
 }: {
-  item: Pick<Item, "id" | "title">;
+  item: Pick<Item, "id" | "title"> & { photoUrl?: string | null };
   className?: string;
   eager?: boolean;
 }) {
   return (
     <div className={cn("relative overflow-hidden bg-paper", className)}>
       <Image
-        src={`/items/${item.id}.svg`}
+        src={itemPhoto(item)}
         alt={item.title}
         fill
         unoptimized

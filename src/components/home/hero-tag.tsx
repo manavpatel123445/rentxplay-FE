@@ -14,24 +14,26 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Suggestion } from "@/components/search/hero-search";
 import { formatINR } from "@/lib/format";
+import { itemPhoto } from "@/lib/item-photo";
+import { duration, ease, spring } from "@/lib/motion";
 
 /** Turning edge-on: eases in, so the tag speeds up as it turns away. */
-const TURN_AWAY = { duration: 0.26, ease: [0.55, 0, 1, 0.45] } as const;
+const TURN_AWAY = { duration: duration.base, ease: ease.in } as const;
 /** Turning back: a soft spring, so the tag overshoots a touch and settles like a card on a string. */
 const TURN_BACK = {
-  rotateY: { type: "spring", stiffness: 160, damping: 15, mass: 0.9 },
+  rotateY: spring.swing,
   rotateZ: { duration: 1.1, ease: "easeOut" },
-  scale: { duration: 0.5, ease: [0.16, 1, 0.3, 1] },
+  scale: { duration: duration.slow, ease: ease.out },
 } as const;
 
 const content: Variants = { hidden: {}, shown: { transition: { staggerChildren: 0.06, delayChildren: 0.08 } } };
 const picture: Variants = {
   hidden: { opacity: 0, scale: 0.88 },
-  shown: { opacity: 1, scale: 1, transition: { type: "spring", stiffness: 260, damping: 20 } },
+  shown: { opacity: 1, scale: 1, transition: spring.settle },
 };
 const line: Variants = {
   hidden: { opacity: 0, y: 8 },
-  shown: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] } },
+  shown: { opacity: 1, y: 0, transition: { duration: duration.medium, ease: ease.out } },
 };
 
 /** Starts loading the next product picture while the tag is turned away, so it never turns back blank. */
@@ -72,7 +74,7 @@ export function HeroTag({
   // First appearance: one swing on the string.
   useEffect(() => {
     if (reduce) return;
-    animate(scope.current, { rotateZ: [0, -6, 3.5, -1.5, 0.5, 0] }, { duration: 1.5, ease: "easeOut" });
+    animate(scope.current, { rotateZ: [0, -6, 3.5, -1.5, 0.5, 0] }, { duration: duration.sway, ease: "easeOut" });
   }, [reduce, animate, scope]);
 
   // A new item: turn away, swap, turn back.
@@ -81,7 +83,7 @@ export function HeroTag({
     const previousPrice = shown.dayPrice;
     let cancelled = false;
     (async () => {
-      const ready = preload(`/items/${item.id}.svg`);
+      const ready = preload(itemPhoto(item));
       await animate(scope.current, { rotateY: 90, rotateZ: -2, scale: 0.97 }, TURN_AWAY);
       await ready;
       if (cancelled) return;
@@ -132,7 +134,7 @@ export function HeroTag({
               className="relative block size-20 shrink-0 overflow-hidden rounded-card bg-card lg:aspect-[4/3] lg:size-auto lg:w-full"
             >
               <Image
-                src={`/items/${current.id}.svg`}
+                src={itemPhoto(current)}
                 alt=""
                 fill
                 unoptimized
@@ -178,7 +180,7 @@ function CountingPrice({ from, value, className }: { from: number; value: number
       amount.set(value);
       return;
     }
-    const controls = animateValue(amount, value, { duration: 0.7, ease: [0.16, 1, 0.3, 1] });
+    const controls = animateValue(amount, value, { duration: duration.slow, ease: ease.out });
     return () => controls.stop();
   }, [value, reduce, amount]);
 

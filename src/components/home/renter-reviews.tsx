@@ -23,7 +23,7 @@ export function RenterReviews({ reviews }: { reviews: ReviewCard[] }) {
             {"☆".repeat(5 - lead.rating)}
           </span>
         </p>
-        <blockquote className="type-semi mt-3 text-[clamp(1.875rem,4.5vw,3.25rem)] leading-[1.05] font-extrabold">
+        <blockquote className="type-semi mt-3 text-quote font-extrabold">
           “{lead.text}”
         </blockquote>
         <figcaption className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">

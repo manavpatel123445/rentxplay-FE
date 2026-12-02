@@ -41,12 +41,9 @@ async function HeaderAccount() {
   return (
     <HideOnAuthPages>
       <div className="flex items-center gap-1">
-        <Link
-          href="/login"
-          className="inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold text-ink transition-colors hover:bg-plate"
-        >
+        <ButtonLink href="/login" variant="plain">
           Log in
-        </Link>
+        </ButtonLink>
         <ButtonLink href="/signup" className="hidden sm:inline-flex">
           Sign up
         </ButtonLink>

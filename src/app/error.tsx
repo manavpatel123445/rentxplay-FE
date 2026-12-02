@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect } from "react";
+import { Button, ButtonLink } from "@/components/ui/button";
 
 /**
  * Any screen that fails while loading. Says what happened and offers a retry, which re-renders
@@ -22,19 +22,12 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
         Something went wrong on our side. Try again, and if it keeps happening, come back in a few minutes.
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <button
-          type="button"
-          onClick={() => retry()}
-          className="inline-flex h-10 items-center rounded-full bg-action px-5 text-sm font-semibold text-card hover:bg-action-dark"
-        >
+        <Button type="button" onClick={() => retry()}>
           Try again
-        </button>
-        <Link
-          href="/"
-          className="inline-flex h-10 items-center rounded-full px-5 text-sm font-semibold text-action hover:bg-action-wash"
-        >
+        </Button>
+        <ButtonLink href="/" variant="quiet">
           Go to the home page
-        </Link>
+        </ButtonLink>
       </div>
       {digest && <p className="mt-6 text-xs text-ink-soft">Error reference: {digest}</p>}
     </div>

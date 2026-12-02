@@ -31,16 +31,19 @@ export default async function Image({ params }: { params: Promise<{ id: string }
     );
   }
 
-  // Only a known item's id reaches the file system, so the path can't be steered elsewhere.
-  const svg = await readFile(join(process.cwd(), "public", "items", `${item.id}.svg`));
-  const picture = `data:image/svg+xml;base64,${svg.toString("base64")}`;
+  // The demo illustration when there is one (only a known item's slug reaches the file system),
+  // else the API's cover photo, else no picture.
+  const picture = await readFile(join(process.cwd(), "public", "items", `${item.id}.svg`)).then(
+    (svg) => `data:image/svg+xml;base64,${svg.toString("base64")}`,
+    () => item.photoUrl,
+  );
 
   return new ImageResponse(
     (
       <div style={{ display: "flex", width: "100%", height: "100%", background: TOKENS.paper, padding: 56, gap: 48, color: TOKENS.ink }}>
         <div style={{ display: "flex", width: 560, height: 518, background: TOKENS.card, border: `2px solid ${TOKENS.rule}`, borderRadius: 4, alignItems: "center", justifyContent: "center" }}>
           {/* next/og draws a plain <img>, not next/image. */}
-          <img src={picture} alt="" width={520} height={390} style={{ objectFit: "contain" }} />
+          {picture && <img src={picture} alt="" width={520} height={390} style={{ objectFit: "contain" }} />}
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "space-between" }}>
@@ -61,7 +64,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           </div>
 
           <div style={{ display: "flex", fontSize: 26, color: TOKENS.inkSoft }}>
-            {`Rated ${item.rating.toFixed(1)} from ${item.reviewCount} reviews`}
+            {item.rating === null ? "New on GearLoop" : `Rated ${item.rating.toFixed(1)} from ${item.reviewCount} reviews`}
           </div>
         </div>
       </div>

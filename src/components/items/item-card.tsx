@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
 import { CheckIcon } from "@/components/ui/icons";
-import { firstName, formatINR } from "@/lib/format";
+import { firstName, formatINR, formatRating } from "@/lib/format";
 import { rentFor, rentalDays } from "@/lib/pricing";
 import type { Item } from "@/lib/types";
 import { ItemDistance } from "@/components/location/item-distance";
@@ -37,7 +37,7 @@ export function ItemCard({
       <article className="tag-v relative flex h-full flex-col bg-card px-3 pt-8 pb-0">
         <span className="tag-hole left-1/2 top-3 -translate-x-1/2" aria-hidden />
         {/* The code printed on the owner's tag, as on a real rental ticket. */}
-        <span className="absolute top-2.5 left-5 font-mono text-[11px] font-medium text-ink-soft">
+        <span className="absolute top-2.5 left-5 font-mono text-code font-medium text-ink-soft">
           <span className="sr-only">Tag </span>
           {item.code}
         </span>
@@ -59,7 +59,7 @@ export function ItemCard({
             Lent by <span className="font-semibold">{firstName(item.owner.name)}</span> in {item.area}
           </p>
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink-soft">
-            <ItemDistance area={item.area} fallbackKm={item.distanceKm} />
+            <ItemDistance area={item.area} fallbackKm={item.distanceKm ?? undefined} />
             {item.owner.verified && (
               <span className="inline-flex items-center gap-1 font-semibold text-ink">
                 <span aria-hidden className="grid size-4 place-items-center rounded-full bg-ok-wash text-ok-ink">
@@ -95,8 +95,8 @@ export function ItemCard({
               </p>
             )}
             <p className="shrink-0 text-sm">
-              <span className="font-semibold">{item.rating.toFixed(1)} ★</span>
-              <span className="sr-only"> from {item.reviewCount} reviews</span>
+              <span className="font-semibold">{formatRating(item.rating)}</span>
+              {item.reviewCount > 0 && <span className="sr-only"> from {item.reviewCount} reviews</span>}
             </p>
           </div>
           <p className="mt-1 text-sm text-ink-soft">
@@ -130,7 +130,7 @@ export function ItemCardCompact({ item }: { item: Item }) {
         <span className="tag-hole top-1/2 left-3 -translate-y-1/2" aria-hidden />
         <ItemImage item={item} className="my-3 ml-9 size-24 shrink-0 self-center rounded-card sm:size-28" />
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-4 py-3">
-          <span className="font-mono text-[11px] font-medium text-ink-soft">
+          <span className="font-mono text-code font-medium text-ink-soft">
             <span className="sr-only">Tag </span>
             {item.code}
           </span>
@@ -140,13 +140,14 @@ export function ItemCardCompact({ item }: { item: Item }) {
           </p>
           <p className="mt-1 whitespace-nowrap sm:hidden">
             {price}
-            <span className="ml-3 text-sm font-semibold">{item.rating.toFixed(1)} ★</span>
+            <span className="ml-3 text-sm font-semibold">{formatRating(item.rating)}</span>
           </p>
         </div>
         <div className="hidden w-32 shrink-0 flex-col items-end justify-center border-l-2 border-dashed border-rule px-4 sm:flex">
           <p className="whitespace-nowrap">{price}</p>
           <p className="mt-1 text-sm font-semibold">
-            {item.rating.toFixed(1)} ★<span className="sr-only"> from {item.reviewCount} reviews</span>
+            {formatRating(item.rating)}
+            {item.reviewCount > 0 && <span className="sr-only"> from {item.reviewCount} reviews</span>}
           </p>
         </div>
       </article>

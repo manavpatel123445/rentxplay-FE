@@ -23,7 +23,7 @@ export default async function LendPage() {
     <div className="mx-auto max-w-6xl px-5 py-10 md:py-16">
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-x-16 lg:gap-y-10">
         <div>
-          <h1 className="type-condensed text-5xl leading-[0.95] font-extrabold md:text-6xl">List your gear</h1>
+          <h1 className="type-condensed text-5xl leading-display font-extrabold md:text-6xl">List your gear</h1>
           <p className="mt-4 max-w-xl text-lg text-ink-soft">
             Listing opens in the next update. Get your photos ready now: renters decide from them, and they need to
             trust the photo shows your item as it really is.

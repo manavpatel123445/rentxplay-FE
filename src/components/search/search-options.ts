@@ -1,4 +1,4 @@
-import { categoryName } from "@/lib/mock-data";
+import { categoryName } from "@/lib/catalogue";
 import type { Item } from "@/lib/types";
 import type { Suggestion } from "./hero-search";
 
@@ -18,6 +18,7 @@ export function searchOptions(items: Item[]) {
       dayPrice: item.prices.oneDay,
       weekRate: item.prices.sevenPlus,
       popular: item.popular,
+      photoUrl: item.photoUrl,
     }));
   const areas = [...new Set(items.map((item) => item.area))];
   const areaCounts = areas.map((name) => ({ name, count: items.filter((item) => item.area === name).length }));

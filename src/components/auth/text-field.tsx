@@ -2,7 +2,10 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import type { ComponentProps, ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { fieldBox } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
+import { duration } from "@/lib/motion";
 
 type Props = ComponentProps<"input"> & {
   id: string;
@@ -30,12 +33,7 @@ export function TextField({ id, label, error, hint, leading, trailing, className
         {label}
       </label>
       <div
-        className={cn(
-          "mt-1.5 flex h-14 items-center rounded-input border bg-card transition-[border-color,box-shadow] duration-150 focus-within:ring-4",
-          error
-            ? "border-booked focus-within:border-booked focus-within:ring-booked/15"
-            : "border-rule hover:border-ink-soft focus-within:border-action focus-within:ring-action/15",
-        )}
+        className={cn(fieldBox(Boolean(error)), "mt-1.5 flex h-14 items-center")}
       >
         {leading && <span className="pl-4 text-ink-soft">{leading}</span>}
         <input
@@ -43,7 +41,7 @@ export function TextField({ id, label, error, hint, leading, trailing, className
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           // The wrapper draws the focus ring; `!` beats the global :focus-visible outline.
-          className="h-full min-w-0 flex-1 rounded-input bg-transparent px-4 text-base text-ink outline-none placeholder:text-ink-soft/60 focus-visible:outline-none!"
+          className="h-full min-w-0 flex-1 rounded-input bg-transparent px-4 text-base text-ink outline-none placeholder:text-ink-soft focus-visible:outline-none!"
           {...input}
         />
         {trailing}
@@ -56,7 +54,7 @@ export function TextField({ id, label, error, hint, leading, trailing, className
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: duration.fast }}
             className="mt-1.5 text-sm font-medium text-booked-ink"
           >
             {error}
@@ -85,13 +83,8 @@ export function FormError({ message }: { message: string | null | undefined }) {
 /** A password field with a show/hide button. */
 export function PasswordToggle({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-pressed={shown}
-      className="mr-2 h-10 shrink-0 rounded-full px-3 text-sm font-semibold text-action hover:bg-action-wash"
-    >
+    <Button type="button" variant="quiet" size="sm" onClick={onToggle} aria-pressed={shown} className="mr-2 shrink-0">
       {shown ? "Hide" : "Show"}
-    </button>
+    </Button>
   );
 }

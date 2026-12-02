@@ -9,18 +9,16 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
  * static and partial prerendering. Add one through `proxy.ts` once the app has auth or payments
  * pages that need it. When Razorpay Checkout lands, allow its hosts in `form-action` and `frame-src`.
  *
- * Google Identity Services ("Continue with Google" on /login and /signup) loads its script from
- * accounts.google.com/gsi/client (script-src is unset, so allowed), calls accounts.google.com/gsi/
- * and shows its button and popup in a frame from there. It needs the page origin in the Referer,
- * which Referrer-Policy strict-origin-when-cross-origin keeps.
+ * "Continue with Google" is a plain link to /auth/google/start, which redirects the whole page to
+ * Google and back (OAuth code flow with PKCE): no Google script, frame or fetch, so nothing to allow.
  */
 // No default-src either: it is the fallback for script-src and would block Next.js's inline scripts.
 const contentSecurityPolicy = [
   "base-uri 'self'",
   // Fetches, Server Actions and the dev hot-reload socket go to GearLoop itself; the browser never
-  // calls the API. Google Identity Services is the one exception.
-  "connect-src 'self' https://accounts.google.com/gsi/",
-  "frame-src https://accounts.google.com/gsi/",
+  // calls the API or Google.
+  "connect-src 'self'",
+  "frame-src 'none'",
   "form-action 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
@@ -55,6 +53,11 @@ const baseConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
+  },
+  // The API's demo listings keep their photos under "demo/items/<slug>.svg", served from this site
+  // (MEDIA_BASE_URL defaults to it); the files live in /public/items.
+  async rewrites() {
+    return [{ source: "/demo/items/:file", destination: "/items/:file" }];
   },
   turbopack: {
     rules: {

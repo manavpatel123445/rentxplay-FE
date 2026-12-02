@@ -1,23 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { YourArea } from "@/components/account/your-area";
 import { GoogleButton } from "@/components/auth/google-button";
 import { LogOutForm } from "@/components/auth/log-out-form";
+import { FormError } from "@/components/auth/text-field";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ArrowIcon } from "@/components/ui/icons";
+import { GOOGLE_OFF_COOKIE } from "@/lib/auth/cookies";
+import { googleErrorMessage } from "@/lib/auth/google-errors";
 import { getSessionState, type SessionUser } from "@/lib/auth/session";
 import { cn } from "@/lib/cn";
 import { formatINR } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Account", robots: { index: false, follow: true } };
 
-export default function AccountPage() {
+export default function AccountPage(props: PageProps<"/account">) {
   return (
     <div className="mx-auto max-w-5xl px-5 py-10 md:py-16">
       <Suspense fallback={<AccountSkeleton />}>
-        <AccountContent />
+        <AccountContent searchParams={props.searchParams} />
       </Suspense>
     </div>
   );
@@ -28,8 +33,8 @@ export default function AccountPage() {
  * booking, and a receipt of rentals. Only real account data is shown; bookings and listings
  * aren't in the API yet, so those stay empty. Logged out: log in first, then come back here.
  */
-async function AccountContent() {
-  const session = await getSessionState();
+async function AccountContent({ searchParams }: { searchParams: PageProps<"/account">["searchParams"] }) {
+  const [session, params, jar] = await Promise.all([getSessionState(), searchParams, cookies()]);
   if (session.status === "unknown") {
     return (
       <p role="alert" className="rounded-card bg-booked-wash px-4 py-3 text-sm font-medium text-booked-ink">
@@ -70,7 +75,7 @@ async function AccountContent() {
           </div>
         </Panel>
 
-        <GoogleConnection user={user} />
+        <GoogleConnection user={user} error={params.error} off={Boolean(jar.get(GOOGLE_OFF_COOKIE))} />
 
         <Panel title="Your area">
           <YourArea />
@@ -89,12 +94,9 @@ async function AccountContent() {
 
         <LogOutForm className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-6">
           <p className="text-sm text-ink-soft">Logged in on this device as {user.email}.</p>
-          <button
-            type="submit"
-            className="h-11 rounded-full border-2 border-ink px-6 text-sm font-semibold transition-colors hover:bg-ink hover:text-paper"
-          >
+          <Button type="submit" variant="secondary">
             Log out
-          </button>
+          </Button>
         </LogOutForm>
       </div>
     </div>
@@ -107,7 +109,7 @@ function RenterCard({ user }: { user: SessionUser }) {
     <section aria-labelledby="renter-name" className="tag-h tag-outline">
       <div className="tag-h relative bg-card py-6 pr-6 pl-12">
         <span className="tag-hole top-1/2 left-4 -translate-y-1/2" aria-hidden />
-        <p className="font-mono text-[11px] font-medium text-ink-soft">Renter&apos;s card</p>
+        <p className="font-mono text-code font-medium text-ink-soft">Renter&apos;s card</p>
         <div className="mt-3 flex items-center gap-4">
           <span
             aria-hidden
@@ -200,9 +202,11 @@ function ReadyToBook({ user }: { user: SessionUser }) {
 /**
  * Connect Google, so the next sign-in can skip the password. Connected when the API says so, or when
  * this browser signed in with Google. Unsure is fine: connecting the same Google account twice is a no-op.
+ * `error`: why the last try didn't finish (?error=<key> from the Google callback).
  */
-function GoogleConnection({ user }: { user: SessionUser }) {
+function GoogleConnection({ user, error, off }: { user: SessionUser; error: unknown; off: boolean }) {
   const connected = user.googleConnected ?? user.signedInWith === "google";
+  const message = googleErrorMessage(error, user.email);
   if (connected) {
     return (
       <Panel title="Google">
@@ -218,7 +222,12 @@ function GoogleConnection({ user }: { user: SessionUser }) {
       <p className="mb-4 text-sm text-ink-soft">
         Sign in with Google next time instead of your password. Use the Google account for {user.email}.
       </p>
-      <GoogleButton next="/account" mode="connect" />
+      {message && (
+        <div className="mb-4">
+          <FormError message={message} />
+        </div>
+      )}
+      <GoogleButton next="/account" mode="connect" off={off} />
     </Panel>
   );
 }
@@ -235,7 +244,7 @@ function Status({ done }: { done: boolean | null }) {
   return (
     <span
       className={cn(
-        "shrink-0 rounded-card px-1.5 py-0.5 font-mono text-[11px] leading-none font-semibold whitespace-nowrap",
+        "shrink-0 rounded-card px-1.5 py-0.5 font-mono text-code leading-none font-semibold whitespace-nowrap",
         done ? "-rotate-3 border-2 border-ok py-1 text-ok-ink" : "border border-rule text-ink-soft",
       )}
     >

@@ -9,7 +9,8 @@ import { RevealGroup, RevealItem } from "@/components/motion/reveal";
 import { searchOptions } from "@/components/search/search-options";
 import { ArrowIcon } from "@/components/ui/icons";
 import { listItems } from "@/lib/data/items";
-import { CITY, areas, categories } from "@/lib/mock-data";
+import { CITY, categories } from "@/lib/catalogue";
+import { itemPhoto } from "@/lib/item-photo";
 import { lowestDayRate } from "@/lib/pricing";
 import { SITE_URL } from "@/lib/site";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -85,16 +86,24 @@ const siteJsonLd = {
   ],
 };
 
+/** "in Satellite, Bodakdev, Bopal and 5 more areas of Ahmedabad", with fewer words for fewer areas. */
+function areasPhrase(areas: string[]) {
+  if (areas.length === 0) return `across ${CITY}`;
+  if (areas.length <= 3) return `in ${areas.join(", ")}, ${CITY}`;
+  return `in ${areas.slice(0, 3).join(", ")} and ${areas.length - 3} more areas of ${CITY}`;
+}
+
 /** Section spacing varies on purpose (64 / 96 / 128px from tablet up), so the page has a rhythm. */
 export default async function HomePage() {
   const items = await listItems();
+  const areas = [...new Set(items.map((item) => item.area))];
   const popular = items.filter((item) => item.popular);
   const { suggestions, areaCounts } = searchOptions(items);
 
   const tiles: CategoryTile[] = categories.flatMap((c) => {
     const inCategory = items.filter((item) => item.category === c.slug);
     const fromRate = lowestDayRate(inCategory);
-    return fromRate === null ? [] : [{ slug: c.slug, name: c.name, fromRate, imageId: inCategory[0].id }];
+    return fromRate === null ? [] : [{ slug: c.slug, name: c.name, fromRate, imageUrl: itemPhoto(inCategory[0]) }];
   });
 
   // Newest written reviews first, each linked to the item it is about.
@@ -102,8 +111,10 @@ export default async function HomePage() {
     .flatMap((item) => item.reviews.map((r) => ({ ...r, itemId: item.id, itemTitle: item.title })))
     .toSorted((a, b) => b.date.localeCompare(a.date))
     .slice(0, 4);
-  const reviewTotal = items.reduce((sum, item) => sum + item.reviewCount, 0);
-  const averageRating = items.reduce((sum, item) => sum + item.rating * item.reviewCount, 0) / reviewTotal;
+  // Only rated items count towards the average. With no reviews yet, the section is left out.
+  const rated = items.filter((item) => item.rating !== null && item.reviewCount > 0);
+  const reviewTotal = rated.reduce((sum, item) => sum + item.reviewCount, 0);
+  const averageRating = reviewTotal ? rated.reduce((sum, item) => sum + (item.rating ?? 0) * item.reviewCount, 0) / reviewTotal : null;
 
   return (
     <>
@@ -113,7 +124,7 @@ export default async function HomePage() {
         categories={categories}
         areas={areaCounts}
         city={CITY}
-        areasLine={`Cameras, consoles, drones and more from owners in ${areas.slice(0, 3).join(", ")} and ${areas.length - 3} more areas of ${CITY}. Pay by the day.`}
+        areasLine={`Cameras, consoles, drones and more from owners ${areasPhrase(areas)}. Pay by the day.`}
       />
 
       <section aria-labelledby="browse" className="border-y border-rule bg-card">
@@ -155,19 +166,21 @@ export default async function HomePage() {
         </RevealGroup>
       </section>
 
-      <section aria-labelledby="reviews" className="border-t border-rule bg-card">
-        <div className="mx-auto max-w-6xl px-5 py-20 md:py-32">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-            <h2 id="reviews" className="type-semi text-3xl font-extrabold">
-              What renters say
-            </h2>
-            <p className="text-sm text-ink-soft">
-              <strong className="text-ink">{averageRating.toFixed(1)} ★</strong> average from {reviewTotal} reviews
-            </p>
+      {averageRating !== null && reviews.length > 0 && (
+        <section aria-labelledby="reviews" className="border-t border-rule bg-card">
+          <div className="mx-auto max-w-6xl px-5 py-20 md:py-32">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <h2 id="reviews" className="type-semi text-3xl font-extrabold">
+                What renters say
+              </h2>
+              <p className="text-sm text-ink-soft">
+                <strong className="text-ink">{averageRating.toFixed(1)} ★</strong> average from {reviewTotal} reviews
+              </p>
+            </div>
+            <RenterReviews reviews={reviews} />
           </div>
-          <RenterReviews reviews={reviews} />
-        </div>
-      </section>
+        </section>
+      )}
 
       <section aria-labelledby="safety" className="mx-auto max-w-6xl px-5 py-12 md:py-16">
         <h2 id="safety" className="scroll-mt-24 type-semi text-3xl font-extrabold">
