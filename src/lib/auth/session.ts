@@ -1,90 +1,126 @@
 import "server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
+import { cache } from "react";
+import { ApiError, api, authedApi, isApiError } from "@/lib/api/client";
+import {
+  LINK_EMAIL_COOKIE,
+  METHOD_COOKIE,
+  clearSessionCookies,
+  readTokens,
+  writeMethod,
+  writeTokens,
+  type SignInMethod,
+  type Tokens,
+} from "./cookies";
 
 /**
- * DEMO SESSION, until the API exists. It stores who is "logged in" in an httpOnly cookie so the
- * UI can show logged-in states. It is not authentication: there is no user store or password
- * check. When the API lands, replace this file with its JWT access token + rotating refresh
- * token cookie (PRD FR-01) and keep the same getSession() shape for the UI.
+ * Who is logged in, from the RentXPlay API (PRD FR-01). The session is two httpOnly cookies on the
+ * web domain: a 15-minute access token and a 30-day rotating refresh token (see ./cookies.ts).
+ * The browser never sees either; this server sends the access token to the API.
  *
- * The cookie is signed (HMAC-SHA256 with SESSION_SECRET), so it can't be edited to claim another
- * user: a cookie with a missing or wrong signature counts as logged out. Set SESSION_SECRET (a long
- * random string, e.g. `openssl rand -base64 32`) on every deployed environment.
+ * Refreshing happens in src/proxy.ts before a page renders (cookies can't be written while it
+ * renders), and in Server Actions through `authedApi()`.
  */
 
-export type SessionUser = { name: string; email: string; phone?: string };
+export type SessionUser = {
+  id: string;
+  /** The person's name, or a friendly stand-in from their email until they add one. */
+  name: string;
+  email: string;
+  phone?: string;
+  emailVerified: boolean;
+  phoneVerified: boolean;
+  /** A Google account is connected. Only when the API says so (`googleConnected`); undefined otherwise. */
+  googleConnected?: boolean;
+  /** How this browser signed in, when known. */
+  signedInWith?: SignInMethod;
+};
 
-const COOKIE = "gl_demo_session";
-const THIRTY_DAYS = 60 * 60 * 24 * 30;
-/** Local development only. Production refuses to sign or trust cookies without a real secret. */
-const DEV_SECRET = "gearloop-dev-only-session-secret";
+/** "priya.k@example.com" -> "Priya". Shown until people add their real name in their profile. */
+function nameFromEmail(email: string) {
+  const first = email.split("@")[0]?.split(/[._+-]/)[0] ?? "";
+  return first ? first[0].toUpperCase() + first.slice(1) : "Renter";
+}
 
-function secret() {
-  const value = process.env.SESSION_SECRET;
-  if (value && value.length >= 32) return value;
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("SESSION_SECRET must be set (32+ characters) to sign session cookies.");
+/** The API's user (signup, login, google, GET /me): { id, email, name, phone, phoneVerified, emailVerified }. */
+export function parseUser(data: unknown): Omit<SessionUser, "signedInWith"> {
+  if (
+    data &&
+    typeof data === "object" &&
+    "id" in data &&
+    "email" in data &&
+    typeof data.id === "string" &&
+    typeof data.email === "string"
+  ) {
+    const name = "name" in data && typeof data.name === "string" && data.name.trim() ? data.name.trim() : nameFromEmail(data.email);
+    const phone = "phone" in data && typeof data.phone === "string" && data.phone ? data.phone : undefined;
+    return {
+      id: data.id,
+      name: name.slice(0, 60),
+      email: data.email.slice(0, 254),
+      phone,
+      emailVerified: "emailVerified" in data && data.emailVerified === true,
+      phoneVerified: "phoneVerified" in data && data.phoneVerified === true,
+      googleConnected: "googleConnected" in data && typeof data.googleConnected === "boolean" ? data.googleConnected : undefined,
+    };
   }
-  return DEV_SECRET;
+  throw new ApiError(502, "BAD_RESPONSE", "Something went wrong. Wait a moment, then try again.");
 }
 
-function sign(payload: string) {
-  return createHmac("sha256", secret()).update(payload).digest("base64url");
-}
+/**
+ * Who is logged in: "in" with the user, "out", or "unknown" when the API couldn't be asked (down,
+ * busy, 5xx). One GET /me per request however many components ask (React cache). Read it only
+ * inside <Suspense>: it reads cookies. Never throws; on "unknown" the cookies are kept for next time.
+ * Pages that send logged-out visitors to /login should show an error on "unknown" instead.
+ */
+export type SessionState = { status: "in"; user: SessionUser } | { status: "out" } | { status: "unknown" };
 
-/** The payload if its signature matches, else null. Compared in constant time. */
-function verify(raw: string): string | null {
-  const dot = raw.lastIndexOf(".");
-  if (dot <= 0) return null;
-  const payload = raw.slice(0, dot);
-  const given = Buffer.from(raw.slice(dot + 1));
-  const expected = Buffer.from(sign(payload));
-  return given.length === expected.length && timingSafeEqual(given, expected) ? payload : null;
-}
-
-export async function getSession(): Promise<SessionUser | null> {
-  const raw = (await cookies()).get(COOKIE)?.value;
-  if (!raw) return null;
-  let payload: string | null;
+export const getSessionState = cache(async (): Promise<SessionState> => {
+  // Outside the try: while prerendering, cookies() never settles, and that must not be caught.
+  const jar = await cookies();
+  const { accessToken, refreshToken } = readTokens(jar);
+  if (!accessToken && !refreshToken) return { status: "out" };
   try {
-    payload = verify(raw);
-  } catch {
-    // No SESSION_SECRET in production: fail closed (logged out) rather than break every page.
-    return null;
-  }
-  if (!payload) return null;
-  try {
-    const data: unknown = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    if (
-      data &&
-      typeof data === "object" &&
-      "name" in data &&
-      "email" in data &&
-      typeof data.name === "string" &&
-      typeof data.email === "string"
-    ) {
-      const phone = "phone" in data && typeof data.phone === "string" ? data.phone : undefined;
-      return { name: data.name.slice(0, 60), email: data.email.slice(0, 254), phone };
+    const user = parseUser(await authedApi("/me", {}, { refresh: "reuse" }));
+    const method = jar.get(METHOD_COOKIE)?.value;
+    return { status: "in", user: { ...user, signedInWith: method === "google" || method === "password" ? method : undefined } };
+  } catch (error) {
+    unstable_rethrow(error);
+    if (isApiError(error, "UNAUTHENTICATED") || isApiError(error, "TOKEN_EXPIRED") || isApiError(error, "ACCOUNT_BLOCKED")) {
+      return { status: "out" };
     }
-  } catch {
-    // A cookie we can't read counts as logged out.
+    console.error("getSession: GET /me failed", error);
+    return { status: "unknown" };
   }
-  return null;
+});
+
+/** The logged-in user, or null (also when the API couldn't be asked; see getSessionState). */
+export async function getSession(): Promise<SessionUser | null> {
+  const state = await getSessionState();
+  return state.status === "in" ? state.user : null;
 }
 
-/** Server Actions only: cookies can't be set while a page renders. */
-export async function startSession(user: SessionUser) {
-  const payload = Buffer.from(JSON.stringify(user)).toString("base64url");
-  (await cookies()).set(COOKIE, `${payload}.${sign(payload)}`, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: THIRTY_DAYS,
-  });
+/**
+ * Server Actions and Route Handlers only: cookies can't be set while a page renders. A session
+ * already in this browser (e.g. another tab logged in meanwhile) is ended at the API first, so its
+ * refresh token doesn't stay valid with no cookie holding it.
+ */
+export async function startSession(tokens: Tokens, method: SignInMethod) {
+  const jar = await cookies();
+  const previous = readTokens(jar).refreshToken;
+  if (previous && previous !== tokens.refreshToken) {
+    try {
+      await api("/auth/logout", { body: { refreshToken: previous } });
+    } catch (error) {
+      console.error("startSession: ending the previous session failed", error);
+    }
+  }
+  writeTokens(jar, tokens);
+  writeMethod(jar, method);
+  jar.delete(LINK_EMAIL_COOKIE);
 }
 
 export async function endSession() {
-  (await cookies()).delete(COOKIE);
+  clearSessionCookies(await cookies());
 }

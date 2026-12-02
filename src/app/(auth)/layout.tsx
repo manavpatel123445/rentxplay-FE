@@ -15,7 +15,8 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
     <AuthPreviewProvider>
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:py-5">
         <div className="flex flex-col justify-center px-1 py-4 sm:px-6 lg:px-10">
-          <div className="mx-auto w-full max-w-md">
+          {/* 400px: Google's widest sign-in button, so the button, inputs and submit line up. */}
+          <div className="mx-auto w-full max-w-[400px]">
             <Suspense fallback={<AuthSwitchFallback />}>
               <AuthSwitch />
             </Suspense>

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { SITE_URL } from "@/lib/site";
 import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { TabBar } from "@/components/layout/nav-links";
+import { FlashNotice } from "@/components/layout/flash-notice";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { MotionProvider } from "@/components/motion/motion-provider";
@@ -49,6 +51,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col">
         <SiteHeader />
+        <Suspense fallback={null}>
+          <FlashNotice />
+        </Suspense>
         <main className="flex-1">
           <MotionProvider>{children}</MotionProvider>
         </main>

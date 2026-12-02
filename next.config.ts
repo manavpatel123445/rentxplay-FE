@@ -8,12 +8,19 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
  * nonce, which forces every page to render dynamically (see the Next.js CSP guide) and would undo
  * static and partial prerendering. Add one through `proxy.ts` once the app has auth or payments
  * pages that need it. When Razorpay Checkout lands, allow its hosts in `form-action` and `frame-src`.
+ *
+ * Google Identity Services ("Continue with Google" on /login and /signup) loads its script from
+ * accounts.google.com/gsi/client (script-src is unset, so allowed), calls accounts.google.com/gsi/
+ * and shows its button and popup in a frame from there. It needs the page origin in the Referer,
+ * which Referrer-Policy strict-origin-when-cross-origin keeps.
  */
 // No default-src either: it is the fallback for script-src and would block Next.js's inline scripts.
 const contentSecurityPolicy = [
   "base-uri 'self'",
-  // Fetches, Server Actions and the dev hot-reload socket only go to GearLoop itself.
-  "connect-src 'self'",
+  // Fetches, Server Actions and the dev hot-reload socket go to GearLoop itself; the browser never
+  // calls the API. Google Identity Services is the one exception.
+  "connect-src 'self' https://accounts.google.com/gsi/",
+  "frame-src https://accounts.google.com/gsi/",
   "form-action 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",

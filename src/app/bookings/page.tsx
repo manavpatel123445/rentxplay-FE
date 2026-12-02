@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ButtonLink } from "@/components/ui/button";
-import { getSession } from "@/lib/auth/session";
+import { getSessionState } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "My bookings", robots: { index: false, follow: true } };
 
@@ -19,8 +19,15 @@ export default function BookingsPage() {
 
 /** S12 bookings list. Logged out: log in first (the login page says why), then come back here. */
 async function BookingsContent() {
-  const user = await getSession();
-  if (!user) redirect("/login?next=/bookings");
+  const session = await getSessionState();
+  if (session.status === "unknown") {
+    return (
+      <p role="alert" className="mt-8 rounded-card bg-booked-wash px-4 py-3 text-sm font-medium text-booked-ink">
+        We couldn&apos;t load your bookings just now. Wait a moment, then reload the page.
+      </p>
+    );
+  }
+  if (session.status === "out") redirect("/login?next=/bookings");
 
   // TODO(API): GET /bookings. Requests can't be sent yet, so every account starts empty.
   return (

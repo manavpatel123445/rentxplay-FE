@@ -75,7 +75,7 @@ export function SignupForm({ next }: { next: string }) {
         required
       />
       <FormError message={offlineError ?? state.formError} />
-      <SubmitButton pending={pending} pendingLabel="Creating your account…">
+      <SubmitButton pending={pending} slowLabel="Still working, one moment…" pendingLabel="Creating your account…">
         Create account
       </SubmitButton>
     </form>

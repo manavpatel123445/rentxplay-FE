@@ -20,17 +20,25 @@ const columns = [
       { href: "/account", label: "Account" },
     ],
   },
+  {
+    title: "GearLoop",
+    links: [
+      { href: "/terms", label: "Terms" },
+      { href: "/privacy", label: "Privacy Policy" },
+    ],
+  },
 ];
 
 /**
  * Site footer: where people look for the rules before paying a deposit to a stranger.
- * TODO(S-help): link Help, Contact, Terms and Privacy once those pages exist.
+ * TODO(S-help): link Help and Contact once those pages exist. The privacy policy must stay linked
+ * from every page (Google's OAuth brand verification checks the home page for it).
  */
 export function SiteFooter() {
   return (
     // Bottom padding keeps the phone tab bar (or the item page's price bar) off the footer.
     <footer className="border-t border-rule bg-card pb-20 md:pb-0">
-      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-8 px-5 py-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-8 px-5 py-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
         <div className="col-span-2 lg:col-span-1">
           <p className="type-condensed text-2xl font-extrabold tracking-tight">GearLoop</p>
           <p className="mt-2 max-w-xs text-sm text-ink-soft">

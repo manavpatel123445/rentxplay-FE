@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { AuthHeading, DemoNote } from "@/components/auth/auth-heading";
+import { AuthHeading } from "@/components/auth/auth-heading";
+import { ConsentNote } from "@/components/auth/consent-note";
 import { FormSkeleton } from "@/components/auth/form-skeleton";
+import { GoogleButton } from "@/components/auth/google-button";
 import { LoginReasonNote } from "@/components/auth/login-reason-note";
 import { SignupForm } from "@/components/auth/signup-form";
 import { getSession } from "@/lib/auth/session";
@@ -18,7 +20,7 @@ export default function SignupPage(props: PageProps<"/signup">) {
       <Suspense fallback={<FormSkeleton fields={4} />}>
         <Gate searchParams={props.searchParams} />
       </Suspense>
-      <DemoNote />
+      <ConsentNote />
     </>
   );
 }
@@ -31,6 +33,7 @@ async function Gate({ searchParams }: { searchParams: PageProps<"/signup">["sear
   return (
     <>
       {reason && <LoginReasonNote reason={reason} mode="signup" />}
+      <GoogleButton next={next} mode="signup" />
       <SignupForm next={next} />
     </>
   );

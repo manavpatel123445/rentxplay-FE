@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { logOut } from "@/lib/auth/actions";
+import { LogOutForm } from "@/components/auth/log-out-form";
 import { cn } from "@/lib/cn";
 
 const links = [
@@ -89,11 +89,11 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
                 </Link>
               ))}
             </nav>
-            <form action={logOut} className="mt-1 border-t border-rule pt-1">
+            <LogOutForm className="mt-1 border-t border-rule pt-1">
               <button type="submit" className="flex h-11 w-full items-center rounded-card px-3 text-left text-sm font-medium hover:bg-plate">
                 Log out
               </button>
-            </form>
+            </LogOutForm>
           </motion.div>
         )}
       </AnimatePresence>

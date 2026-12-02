@@ -8,7 +8,11 @@ import { useOfflineGuard } from "@/components/ui/use-offline-guard";
 import { FormError, PasswordToggle, TextField } from "./text-field";
 
 /** S04 log in. Errors come back from the server action; the first wrong field gets focus. */
-export function LoginForm({ next }: { next: string }) {
+/**
+ * `linkEmail`: Google sign-in found an existing account with this email that must log in with its
+ * password before Google can be connected (LINK_REQUIRES_PASSWORD), so say so and fill it in.
+ */
+export function LoginForm({ next, linkEmail }: { next: string; linkEmail?: string }) {
   const [state, action, pending] = useActionState<AuthFormState, FormData>(logIn, {});
   const [showPassword, setShowPassword] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -22,6 +26,12 @@ export function LoginForm({ next }: { next: string }) {
   return (
     <form ref={formRef} action={action} onSubmit={guard} noValidate className="mt-8 space-y-5">
       <input type="hidden" name="next" value={next} />
+      {linkEmail && (
+        <p role="status" className="rounded-card border border-rule bg-card px-4 py-3 text-sm">
+          There&apos;s already an account with this email. Log in with your password, then connect Google from your account
+          page.
+        </p>
+      )}
       <TextField
         id="email"
         name="email"
@@ -31,7 +41,7 @@ export function LoginForm({ next }: { next: string }) {
         autoComplete="email"
         inputMode="email"
         placeholder="name@example.com"
-        defaultValue={state.values?.email}
+        defaultValue={state.values?.email ?? linkEmail}
         error={state.errors?.email}
         required
       />
@@ -46,7 +56,7 @@ export function LoginForm({ next }: { next: string }) {
         required
       />
       <FormError message={offlineError ?? state.formError} />
-      <SubmitButton pending={pending} pendingLabel="Logging in…">
+      <SubmitButton pending={pending} slowLabel="Still working, one moment…" pendingLabel="Logging in…">
         Log in
       </SubmitButton>
     </form>

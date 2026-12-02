@@ -3,9 +3,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { YourArea } from "@/components/account/your-area";
+import { GoogleButton } from "@/components/auth/google-button";
+import { LogOutForm } from "@/components/auth/log-out-form";
+import { Badge } from "@/components/ui/badge";
 import { ArrowIcon } from "@/components/ui/icons";
-import { logOut } from "@/lib/auth/actions";
-import { getSession, type SessionUser } from "@/lib/auth/session";
+import { getSessionState, type SessionUser } from "@/lib/auth/session";
 import { cn } from "@/lib/cn";
 import { formatINR } from "@/lib/format";
 
@@ -23,12 +25,20 @@ export default function AccountPage() {
 
 /**
  * S18 profile, laid out like a rental counter: the renter's card, what's left before a first
- * booking, and a receipt of rentals. Only real account data is shown; until the API exists that
- * means no bookings or listings yet. Logged out: log in first, then come back here.
+ * booking, and a receipt of rentals. Only real account data is shown; bookings and listings
+ * aren't in the API yet, so those stay empty. Logged out: log in first, then come back here.
  */
 async function AccountContent() {
-  const user = await getSession();
-  if (!user) redirect("/login?next=/account");
+  const session = await getSessionState();
+  if (session.status === "unknown") {
+    return (
+      <p role="alert" className="rounded-card bg-booked-wash px-4 py-3 text-sm font-medium text-booked-ink">
+        We couldn&apos;t load your account just now. Wait a moment, then reload the page.
+      </p>
+    );
+  }
+  if (session.status === "out") redirect("/login?next=/account");
+  const user = session.user;
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
@@ -60,6 +70,8 @@ async function AccountContent() {
           </div>
         </Panel>
 
+        <GoogleConnection user={user} />
+
         <Panel title="Your area">
           <YourArea />
         </Panel>
@@ -75,7 +87,7 @@ async function AccountContent() {
           </ul>
         </Panel>
 
-        <form action={logOut} className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-6">
+        <LogOutForm className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-6">
           <p className="text-sm text-ink-soft">Logged in on this device as {user.email}.</p>
           <button
             type="submit"
@@ -83,7 +95,7 @@ async function AccountContent() {
           >
             Log out
           </button>
-        </form>
+        </LogOutForm>
       </div>
     </div>
   );
@@ -107,12 +119,21 @@ function RenterCard({ user }: { user: SessionUser }) {
             <h1 id="renter-name" className="type-condensed truncate text-4xl leading-none font-extrabold">
               {user.name}
             </h1>
-            <p className="mt-1 truncate text-ink-soft">{user.email}</p>
+            <p className="mt-1 flex min-w-0 items-center gap-2">
+              <span className="truncate text-ink-soft">{user.email}</span>
+              {user.emailVerified && (
+                <Badge tone="verified" className="shrink-0">
+                  Verified
+                </Badge>
+              )}
+            </p>
           </div>
         </div>
-        <p className="perforated -mr-6 -ml-12 mt-5 pt-3 pr-6 pl-12 text-xs text-ink-soft">
-          Demo account: it lives on this device until the GearLoop API is live.
-        </p>
+        {user.signedInWith && (
+          <p className="perforated -mr-6 -ml-12 mt-5 pt-3 pr-6 pl-12 text-xs text-ink-soft">
+            {user.signedInWith === "google" ? "Signed in with Google." : "Signed in with your email and password."}
+          </p>
+        )}
       </div>
     </section>
   );
@@ -121,13 +142,13 @@ function RenterCard({ user }: { user: SessionUser }) {
 /** What's left before a first booking, as numbered steps with a done or to-do stamp. */
 function ReadyToBook({ user }: { user: SessionUser }) {
   const steps: { title: string; detail: string; done: boolean | null }[] = [
-    { title: "Email", detail: user.email, done: true },
+    { title: "Email", detail: user.emailVerified ? `${user.email}, verified.` : user.email, done: true },
     {
       title: "Mobile number",
       detail: user.phone
-        ? `+91 ${user.phone.slice(0, 5)} ${user.phone.slice(5)}, waiting for its one-time code.`
+        ? `${formatPhone(user.phone)}${user.phoneVerified ? ", confirmed." : ", waiting for its one-time code."}`
         : "You'll add it and confirm a one-time code before your first booking, so the owner can reach you after you pay.",
-      done: false,
+      done: user.phoneVerified,
     },
     // Informational: paying happens at checkout, so it never counts towards "done".
     { title: "Payment", detail: "UPI or card through Razorpay at checkout. GearLoop never stores your card.", done: null },
@@ -174,6 +195,38 @@ function ReadyToBook({ user }: { user: SessionUser }) {
       </ol>
     </section>
   );
+}
+
+/**
+ * Connect Google, so the next sign-in can skip the password. Connected when the API says so, or when
+ * this browser signed in with Google. Unsure is fine: connecting the same Google account twice is a no-op.
+ */
+function GoogleConnection({ user }: { user: SessionUser }) {
+  const connected = user.googleConnected ?? user.signedInWith === "google";
+  if (connected) {
+    return (
+      <Panel title="Google">
+        <p className="flex items-center gap-2 text-sm">
+          <Badge tone="verified">Connected</Badge>
+          <span className="text-ink-soft">Google connected. You can sign in with Google.</span>
+        </p>
+      </Panel>
+    );
+  }
+  return (
+    <Panel title="Connect Google">
+      <p className="mb-4 text-sm text-ink-soft">
+        Sign in with Google next time instead of your password. Use the Google account for {user.email}.
+      </p>
+      <GoogleButton next="/account" mode="connect" />
+    </Panel>
+  );
+}
+
+/** "+919876543210" or "9876543210" -> "+91 98765 43210". */
+function formatPhone(phone: string) {
+  const digits = phone.replace(/\D/g, "").slice(-10);
+  return digits.length === 10 ? `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` : phone;
 }
 
 /** Done is inked like a stamp (ok green); to do is a plain outline; null means "happens later". */

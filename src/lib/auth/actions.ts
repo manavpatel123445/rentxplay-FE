@@ -1,12 +1,17 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { api, isApiError, type ApiError } from "@/lib/api/client";
+import { NOTICE_COOKIE, readTokens } from "./cookies";
+import { commonMessage, parseSession } from "./responses";
 import { endSession, startSession } from "./session";
 import {
   normaliseEmail,
   safeNext,
   validateLogin,
   validateSignup,
+  type AuthField,
   type FieldErrors,
 } from "./validate";
 
@@ -18,15 +23,21 @@ export type AuthFormState = {
   values?: { email?: string };
 };
 
+const GOOGLE_HINT = "Signed up with Google? Use Continue with Google.";
+
 function text(formData: FormData, key: string) {
   const value = formData.get(key);
   return typeof value === "string" ? value : "";
 }
 
-/** "priya.k@example.com" -> "Priya". Demo only: people add their real name in their profile later. */
-function nameFromEmail(email: string) {
-  const first = email.split("@")[0].split(/[._-]/)[0] ?? "";
-  return first ? first[0].toUpperCase() + first.slice(1) : "Renter";
+/** The API's field messages for the fields this form has (validate.ts uses the same wording). */
+function fieldErrors(error: ApiError): FieldErrors {
+  const errors: FieldErrors = {};
+  for (const field of ["email", "password"] satisfies AuthField[]) {
+    const message = error.fields?.[field];
+    if (message) errors[field] = message;
+  }
+  return errors;
 }
 
 export async function logIn(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
@@ -35,11 +46,18 @@ export async function logIn(_prev: AuthFormState, formData: FormData): Promise<A
   const errors = validateLogin({ email, password });
   if (Object.keys(errors).length) return { errors, values: { email } };
 
-  // TODO(API): POST /auth/login; on 401 return { errors: { password: "That email and password don't match." } }.
   try {
-    await startSession({ name: nameFromEmail(email), email });
-  } catch {
-    return { formError: "We couldn't log you in just now. Wait a moment, then try again.", values: { email } };
+    const session = parseSession(await api("/auth/login", { body: { email, password, client: "mobile" } }));
+    await startSession(session.tokens, "password");
+  } catch (error) {
+    if (isApiError(error, "INVALID_CREDENTIALS")) {
+      const noMatch = error.fields?.password ?? "That email and password don't match.";
+      return { errors: { password: `${noMatch} ${GOOGLE_HINT}` }, values: { email } };
+    }
+    if (isApiError(error, "VALIDATION_FAILED") && Object.keys(fieldErrors(error)).length) {
+      return { errors: fieldErrors(error), values: { email } };
+    }
+    return { formError: commonMessage(error), values: { email } };
   }
   // Outside the try: redirect() works by throwing.
   redirect(safeNext(formData.get("next")));
@@ -51,17 +69,39 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
   const errors = validateSignup({ email, password });
   if (Object.keys(errors).length) return { errors, values: { email } };
 
-  // TODO(API): POST /auth/signup; on 409 return { errors: { email: "There's already an account with this email. Log in instead." } }.
   // Mobile number + OTP (S05, FR-02) come later, before the first booking.
   try {
-    await startSession({ name: nameFromEmail(email), email });
-  } catch {
-    return { formError: "We couldn't create your account just now. Wait a moment, then try again.", values: { email } };
+    const session = parseSession(await api("/auth/signup", { body: { email, password, client: "mobile" } }));
+    await startSession(session.tokens, "password");
+  } catch (error) {
+    if (isApiError(error, "EMAIL_TAKEN")) {
+      return { errors: { email: "There's already an account with this email. Log in instead." }, values: { email } };
+    }
+    if (isApiError(error, "VALIDATION_FAILED") && Object.keys(fieldErrors(error)).length) {
+      return { errors: fieldErrors(error), values: { email } };
+    }
+    return { formError: commonMessage(error), values: { email } };
   }
   redirect(safeNext(formData.get("next")));
 }
 
+/** Ends the session at the API too (so its refresh token stops working), then here. */
 export async function logOut() {
+  const { refreshToken } = readTokens(await cookies());
+  if (refreshToken) {
+    try {
+      await api("/auth/logout", { body: { refreshToken } });
+    } catch (error) {
+      // Still log out here; the refresh token expires on its own.
+      console.error("logOut: POST /auth/logout failed", error);
+    }
+  }
   await endSession();
   redirect("/");
+}
+
+/** Forgets the one-time notice once it has been shown. */
+export async function dismissNotice() {
+  const jar = await cookies();
+  if (jar.has(NOTICE_COOKIE)) jar.delete(NOTICE_COOKIE);
 }

@@ -2,7 +2,7 @@
 
 # GearLoop web (GearLoop-FE)
 
-Peer-to-peer gadget rental marketplace (cameras, consoles, drones…) launching in Ahmedabad. This repo (`/Users/yudizsolutionsltd/GearLoop-FE`) is the **main frontend for the whole project** — all web UI work happens here, not in HeartMirror-FE (an unrelated Flutter app). The API (Node.js + Express + TypeScript, PostgreSQL on Supabase) does not exist yet — all data comes from `src/lib/mock-data.ts`.
+Peer-to-peer gadget rental marketplace (cameras, consoles, drones…) launching in Ahmedabad. This repo (`/Users/yudizsolutionsltd/GearLoop-FE`) is the **main frontend for the whole project** — all web UI work happens here, not in HeartMirror-FE (an unrelated Flutter app). The API (Node.js + Express + TypeScript, PostgreSQL on Supabase) lives in GearLoop-BE; auth goes through it, listings still come from `src/lib/mock-data.ts`.
 
 Read before larger changes: `docs/01-PRD.md` (requirements, business rules), `docs/02-user-flows-and-wireframes.md` (screens S01–S23), `docs/03-system-architecture-HLD.md`, `docs/GLOSSARY.md`, `docs/adr/`.
 
@@ -35,12 +35,13 @@ src/app/            routes: Home, /search, /items/[id], /account, (auth)/login +
 src/components/ui/  generic pieces (Button, Badge, icons)
 src/components/<feature>/  feature components (home, items, search, auth, layout, motion)
 src/lib/            types, mock data, pricing rules, dates, formatting
-src/lib/auth/       validate.ts (pure rules), session.ts (DEMO cookie session), actions.ts (server actions)
+src/lib/auth/       validate.ts (pure rules), session.ts (getSession via API), cookies.ts, actions.ts (server actions)
+src/lib/api/        client.ts: the only way the server calls the API
 src/lib/data/       Data Access Layer: cached ("use cache" + cacheTag) reads; pages get items only from here
 docs/               PRD, flows, HLD, glossary, ADRs
 ```
 
-- **Auth is a demo** until the API exists: `session.ts` keeps who is logged in in an httpOnly cookie, with no user store. Read it only inside `<Suspense>`; set it only in server actions. Keep `getSession()`'s shape when swapping in the API's JWT cookies. The cookie is HMAC-signed: deployed environments need `SESSION_SECRET` (32+ random characters); without it nobody can log in. To share the dev server through a Cloudflare quick tunnel, start it with `DEV_TUNNEL_HOST=<name>.trycloudflare.com`.
+- **Auth uses the RentXPlay API** (backend-for-frontend): Server Actions in `src/lib/auth/actions.ts` and `src/proxy.ts` call it through `src/lib/api/client.ts` (adds `X-Web-Proxy-Key` + `X-Client-IP`, retries 503 SERVER_BUSY, refreshes on TOKEN_EXPIRED with one shared refresh per token). Tokens live only in httpOnly cookies (`src/lib/auth/cookies.ts`); never pass them to client components. `getSession()` (React `cache()`, GET /me) is read only inside `<Suspense>` and never refreshes; `src/proxy.ts` refreshes before pages render. Env: `API_URL`, `WEB_PROXY_SECRET`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (see README). To share the dev server through a Cloudflare quick tunnel, start it with `DEV_TUNNEL_HOST=<name>.trycloudflare.com`.
 - Pages read listings through `src/lib/data/items.ts` (`listItems`, `getItem`, `searchItems`), never `mock-data.ts` directly. When the API lands, only that file changes to `fetch()`; after a booking or listing change, call `updateTag(itemTag(id))`.
 - SEO: per-item `generateMetadata`, `items/[id]/opengraph-image.tsx`, `sitemap.ts`, `robots.ts`. Set `SITE_URL` in production so share and canonical links are absolute.
 - Animation uses `motion/react`; `MotionProvider` in the root layout respects reduced motion.
