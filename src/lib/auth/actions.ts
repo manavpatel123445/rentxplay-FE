@@ -49,6 +49,8 @@ export async function logIn(_prev: AuthFormState, formData: FormData): Promise<A
   try {
     const session = parseSession(await api("/auth/login", { body: { email, password, client: "mobile" } }));
     await startSession(session.tokens, "password");
+    // A notice meant for the login page ("Password changed…") is done once they're in.
+    (await cookies()).delete(NOTICE_COOKIE);
   } catch (error) {
     if (isApiError(error, "INVALID_CREDENTIALS")) {
       const noMatch = error.fields?.password ?? "That email and password don't match.";

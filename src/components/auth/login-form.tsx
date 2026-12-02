@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { ButtonLink } from "@/components/ui/button";
 import { logIn, type AuthFormState } from "@/lib/auth/actions";
 import { useAuthPreview } from "./auth-preview";
 import { SubmitButton } from "./submit-button";
@@ -83,6 +84,11 @@ export function LoginForm({ next, linkEmail }: { next: string; linkEmail?: strin
         trailing={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((s) => !s)} />}
         required
       />
+      <p className="-mt-2 text-right">
+        <ButtonLink href="/forgot-password" variant="link">
+          Forgot password?
+        </ButtonLink>
+      </p>
       <FormError message={offlineError ?? state.formError} />
       <SubmitButton pending={pending} slowLabel="Still working, one moment…" pendingLabel="Logging in…">
         Log in

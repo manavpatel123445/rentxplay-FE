@@ -6,6 +6,7 @@ import { Suspense, type ReactNode } from "react";
 import { YourArea } from "@/components/account/your-area";
 import { GoogleButton } from "@/components/auth/google-button";
 import { LogOutForm } from "@/components/auth/log-out-form";
+import { ResendVerification } from "@/components/auth/resend-verification";
 import { FormError } from "@/components/auth/text-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -46,60 +47,79 @@ async function AccountContent({ searchParams }: { searchParams: PageProps<"/acco
   const user = session.user;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
-      <div className="space-y-8">
-        <RenterCard user={user} />
-        <ReadyToBook user={user} />
+    <>
+      {!user.emailVerified && <VerifyEmailBanner email={user.email} />}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
+        <div className="space-y-8">
+          <RenterCard user={user} />
+          <ReadyToBook user={user} />
+        </div>
+
+        <div className="space-y-8">
+          <Panel title="Your rentals" action={{ href: "/bookings", label: "All bookings" }}>
+            {/* TODO(API): GET /bookings/summary. Booking requests can't be sent yet, so these are all zero. */}
+            <dl className="divide-y divide-dashed divide-rule">
+              <Row label="Requests waiting for an owner" value="0" />
+              <Row label="Upcoming rentals" value="0" />
+              <Row label="Deposits held" value={formatINR(0)} />
+            </dl>
+            <p className="perforated -mx-5 mt-4 flex flex-wrap items-center justify-between gap-3 px-5 pt-4 text-sm">
+              <span className="text-ink-soft">No rentals yet. Your requests and receipts will show here.</span>
+              <ArrowLink href="/search">Find something to rent</ArrowLink>
+            </p>
+          </Panel>
+
+          <Panel title="Lending">
+            <p className="text-sm text-ink-soft">
+              You haven&apos;t listed anything. Listing opens in the next update; get your photos ready with the guide.
+            </p>
+            <div className="mt-3">
+              <ArrowLink href="/lend">Read the photo guide</ArrowLink>
+            </div>
+          </Panel>
+
+          <GoogleConnection user={user} error={params.error} off={Boolean(jar.get(GOOGLE_OFF_COOKIE))} />
+
+          <Panel title="Your area">
+            <YourArea />
+          </Panel>
+
+          <Panel title="Help">
+            <ul className="space-y-2 text-sm">
+              <li>
+                <ArrowLink href="/#how">How renting works</ArrowLink>
+              </li>
+              <li>
+                <ArrowLink href="/#safety">Deposits, refunds and damage</ArrowLink>
+              </li>
+            </ul>
+          </Panel>
+
+          <LogOutForm className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-6">
+            <p className="text-sm text-ink-soft">Logged in on this device as {user.email}.</p>
+            <Button type="submit" variant="secondary">
+              Log out
+            </Button>
+          </LogOutForm>
+        </div>
       </div>
+    </>
+  );
+}
 
-      <div className="space-y-8">
-        <Panel title="Your rentals" action={{ href: "/bookings", label: "All bookings" }}>
-          {/* TODO(API): GET /bookings/summary. Booking requests can't be sent yet, so these are all zero. */}
-          <dl className="divide-y divide-dashed divide-rule">
-            <Row label="Requests waiting for an owner" value="0" />
-            <Row label="Upcoming rentals" value="0" />
-            <Row label="Deposits held" value={formatINR(0)} />
-          </dl>
-          <p className="perforated -mx-5 mt-4 flex flex-wrap items-center justify-between gap-3 px-5 pt-4 text-sm">
-            <span className="text-ink-soft">No rentals yet. Your requests and receipts will show here.</span>
-            <ArrowLink href="/search">Find something to rent</ArrowLink>
-          </p>
-        </Panel>
-
-        <Panel title="Lending">
-          <p className="text-sm text-ink-soft">
-            You haven&apos;t listed anything. Listing opens in the next update; get your photos ready with the guide.
-          </p>
-          <div className="mt-3">
-            <ArrowLink href="/lend">Read the photo guide</ArrowLink>
-          </div>
-        </Panel>
-
-        <GoogleConnection user={user} error={params.error} off={Boolean(jar.get(GOOGLE_OFF_COOKIE))} />
-
-        <Panel title="Your area">
-          <YourArea />
-        </Panel>
-
-        <Panel title="Help">
-          <ul className="space-y-2 text-sm">
-            <li>
-              <ArrowLink href="/#how">How renting works</ArrowLink>
-            </li>
-            <li>
-              <ArrowLink href="/#safety">Deposits, refunds and damage</ArrowLink>
-            </li>
-          </ul>
-        </Panel>
-
-        <LogOutForm className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-6">
-          <p className="text-sm text-ink-soft">Logged in on this device as {user.email}.</p>
-          <Button type="submit" variant="secondary">
-            Log out
-          </Button>
-        </LogOutForm>
-      </div>
-    </div>
+/** Shown until the email is confirmed. The link in the sign-up email confirms it; this sends a new one. */
+function VerifyEmailBanner({ email }: { email: string }) {
+  return (
+    <section aria-labelledby="verify-email" className="mb-8 rounded-card border border-tag bg-tag-wash p-5">
+      <h2 id="verify-email" className="font-bold">
+        Please verify your email
+      </h2>
+      <p className="mt-1 text-sm">
+        We sent a link to <strong className="font-semibold break-all">{email}</strong>. Open it to confirm this is your
+        address. No email? Check your spam folder, or get a new link.
+      </p>
+      <ResendVerification className="mt-4" />
+    </section>
   );
 }
 
@@ -144,7 +164,11 @@ function RenterCard({ user }: { user: SessionUser }) {
 /** What's left before a first booking, as numbered steps with a done or to-do stamp. */
 function ReadyToBook({ user }: { user: SessionUser }) {
   const steps: { title: string; detail: string; done: boolean | null }[] = [
-    { title: "Email", detail: user.emailVerified ? `${user.email}, verified.` : user.email, done: true },
+    {
+      title: "Email",
+      detail: user.emailVerified ? `${user.email}, verified.` : `${user.email}, waiting for you to open the link we sent.`,
+      done: user.emailVerified,
+    },
     {
       title: "Mobile number",
       detail: user.phone

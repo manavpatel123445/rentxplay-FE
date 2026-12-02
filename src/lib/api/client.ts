@@ -124,7 +124,7 @@ async function errorOf(res: Response): Promise<ApiError> {
 }
 
 /**
- * One API call. Returns the parsed JSON body (undefined for 204), throws ApiError for any error
+ * One API call. Returns the parsed JSON body (undefined when there is none, e.g. 202 or 204), throws ApiError for any error
  * status, and retries 503 SERVER_BUSY by itself. Calls made as the logged-in user go through
  * `authedApi()` below, which adds the access token and refreshes it when the API says so.
  */
@@ -157,9 +157,11 @@ export async function api(path: string, request: ApiRequest = {}): Promise<unkno
       throw new ApiError(0, "API_UNREACHABLE", "We couldn't reach GearLoop just now. Wait a moment, then try again.");
     }
     if (res.ok) {
-      if (res.status === 204) return undefined;
+      // 204, and 202s like POST /auth/password/forgot, have no body.
+      const text = await res.text().catch(() => "");
+      if (!text) return undefined;
       try {
-        return await res.json();
+        return JSON.parse(text) as unknown;
       } catch {
         throw new ApiError(res.status, "BAD_RESPONSE", "Something went wrong. Wait a moment, then try again.");
       }

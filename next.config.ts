@@ -52,7 +52,15 @@ const baseConfig: NextConfig = {
   // Don't advertise the framework in an X-Powered-By header.
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Emailed links carry a one-time token in the address: never send it on in a Referer, not even to
+      // our own pages. Later entries win for the same header. The pages also set <meta name="referrer">.
+      ...["/reset-password", "/verify-email"].map((source) => ({
+        source,
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      })),
+    ];
   },
   // The API's demo listings keep their photos under "demo/items/<slug>.svg", served from this site
   // (MEDIA_BASE_URL defaults to it); the files live in /public/items.

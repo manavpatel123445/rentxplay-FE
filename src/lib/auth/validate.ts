@@ -16,7 +16,7 @@ export function normaliseEmail(value: string) {
   return value.trim().toLowerCase();
 }
 
-function checkEmail(email: string) {
+export function checkEmail(email: string) {
   if (!email) return "Enter your email address.";
   if (!EMAIL.test(email)) return "Enter an email like name@example.com.";
 }
@@ -44,6 +44,18 @@ export function validateSignup(input: { email: string; password: string }): Fiel
   if (password) errors.password = password;
   return errors;
 }
+
+/** A new password and its repeat (reset password): the sign-up rules, and both the same. */
+export function validateNewPassword(input: { password: string; confirm: string }): { password?: string; confirm?: string } {
+  const password = checkPassword(input.password);
+  if (password) return { password };
+  if (!input.confirm) return { confirm: "Type the password again." };
+  if (input.confirm !== input.password) return { confirm: "The passwords don't match. Type the same password twice." };
+  return {};
+}
+
+/** The token in an emailed link (/verify-email, /reset-password): 32 random bytes as base64url, as the API checks. */
+export const isLinkToken = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value);
 
 /** Tabs, newlines and other control characters, which browsers silently delete from URLs. */
 const CONTROL_CHARS = /[\u0000-\u001F\u007F]/;
