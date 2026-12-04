@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { getSession } from "@/lib/auth/session";
-import { ApiError } from "@/lib/api/client";
+import { ApiError, visitorIp } from "@/lib/api/client";
 import { getItem } from "@/lib/data/items";
 import { allow } from "@/lib/rate-limit";
 import { MAX_REPORT_DETAILS, isReportReason, type ReportState } from "./reasons";
@@ -44,9 +44,8 @@ export async function reportListing(_prev: ReportState, formData: FormData): Pro
     return { error: "Tell us what is wrong, so we know what to check.", values };
   }
 
-  // The first x-forwarded-for entry is the client as seen by the hosting platform's proxy. Only
-  // trust it behind such a proxy (Vercel and similar set it); without one there's no header to use.
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
+  // Never the left of x-forwarded-for, which the visitor can write: see visitorIp.
+  const ip = visitorIp(await headers());
   const overLimit =
     !allow(`report:${user.email}`, REPORTS_PER_HOUR, HOUR_MS) ||
     (ip !== undefined && ip !== "" && !allow(`report-ip:${ip}`, REPORTS_PER_IP_PER_HOUR, HOUR_MS));

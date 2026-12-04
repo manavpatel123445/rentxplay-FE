@@ -87,6 +87,11 @@ export type ApiRequest = {
    * Handlers). The proxy passes it in, or null when unknown.
    */
   ip?: string | null;
+  /**
+   * How many times to retry 503 SERVER_BUSY (default 3). 0 where someone is waiting on a page to
+   * render (the proxy, the session check): a quick "try again" beats a frozen page.
+   */
+  busyRetries?: number;
 };
 
 /** 503 SERVER_BUSY: wait Retry-After plus 0–2 s of jitter, then try again, up to this many times. */
@@ -167,7 +172,7 @@ export async function api(path: string, request: ApiRequest = {}): Promise<unkno
       }
     }
     const error = await errorOf(res);
-    if (error.code === "SERVER_BUSY" && attempt < BUSY_RETRIES) {
+    if (error.code === "SERVER_BUSY" && attempt < (request.busyRetries ?? BUSY_RETRIES)) {
       const wait = Math.min(error.retryAfter ?? 1, MAX_BUSY_WAIT_S);
       await sleep(wait * 1000 + Math.random() * 2000);
       continue;
@@ -182,6 +187,12 @@ export async function api(path: string, request: ApiRequest = {}): Promise<unkno
 
 const TOKEN_EXPIRED = "TOKEN_EXPIRED";
 const loggedOut = () => new ApiError(401, "UNAUTHENTICATED", "Log in to continue.");
+/**
+ * Only the refresh cookie, and nothing refreshed it (the proxy skipped a prefetch, or the API was
+ * busy or down). The session may well be fine: callers should say "try again", not "log in".
+ */
+export const SESSION_NOT_RENEWED = "SESSION_NOT_RENEWED";
+const notRenewed = () => new ApiError(503, SESSION_NOT_RENEWED, "We couldn't check your session just now. Wait a moment, then try again.");
 
 function parseTokens(data: unknown): Tokens {
   if (
@@ -219,7 +230,10 @@ const keyOf = (refreshToken: string) => createHash("sha256").update(refreshToken
  * where the new cookies can't be saved (while a page renders), because a rotated refresh token the
  * browser never receives would log the person out. Null when there is nothing to reuse.
  */
-export function refreshTokens(refreshToken: string, options: { ip?: string | null; reuseOnly?: boolean } = {}): Promise<Tokens> | null {
+export function refreshTokens(
+  refreshToken: string,
+  options: { ip?: string | null; reuseOnly?: boolean; busyRetries?: number } = {},
+): Promise<Tokens> | null {
   const now = Date.now();
   for (const [key, flight] of flights) if (flight.until <= now) flights.delete(key);
 
@@ -228,7 +242,7 @@ export function refreshTokens(refreshToken: string, options: { ip?: string | nul
   if (existing) return existing.promise;
   if (options.reuseOnly) return null;
 
-  const promise = api("/auth/refresh", { body: { refreshToken, client: "mobile" }, ip: options.ip }).then(parseTokens);
+  const promise = api("/auth/refresh", { body: { refreshToken, client: "mobile" }, ip: options.ip, busyRetries: options.busyRetries }).then(parseTokens);
   flights.set(key, { promise, until: now + FLIGHT_MS });
   // Only "this token is dead" (401/403) is worth remembering. A network failure, 429 or 5xx says
   // nothing about the token: let the next request try again.
@@ -262,10 +276,11 @@ export async function authedApi(path: string, request: Omit<ApiRequest, "accessT
   const { accessToken, refreshToken } = readTokens(jar);
   if (!accessToken && !refreshToken) throw loggedOut();
 
-  async function renew(): Promise<string> {
+  /** `noAccess`: there was no access cookie at all, rather than one the API turned down. */
+  async function renew(noAccess = false): Promise<string> {
     if (!refreshToken) throw loggedOut();
     const pending = refreshTokens(refreshToken, { ip: request.ip, reuseOnly: mode === "reuse" });
-    if (!pending) throw loggedOut();
+    if (!pending) throw noAccess ? notRenewed() : loggedOut();
     let fresh: Tokens;
     try {
       fresh = await pending;
@@ -277,7 +292,7 @@ export async function authedApi(path: string, request: Omit<ApiRequest, "accessT
     return fresh.accessToken;
   }
 
-  const first = accessToken ?? (await renew());
+  const first = accessToken ?? (await renew(true));
   try {
     return await api(path, { ...request, accessToken: first });
   } catch (error) {

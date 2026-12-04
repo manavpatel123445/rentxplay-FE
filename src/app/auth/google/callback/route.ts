@@ -111,7 +111,10 @@ function errorKey(error: ApiError, flow: GoogleFlow): GoogleErrorKey {
       return "google_blocked";
     case "UNAUTHENTICATED":
     case "TOKEN_EXPIRED":
-      return flow.mode === "connect" ? "session_ended" : "google_deleted";
+      if (flow.mode === "connect") return "session_ended";
+      // Signing in sends no token, so a 401 is the API refusing us (e.g. a wrong WEB_PROXY_SECRET),
+      // unless it says the account was deleted (its only code for that is UNAUTHENTICATED).
+      return /deleted/i.test(error.message) ? "google_deleted" : "google_busy";
     default:
       return "google_busy";
   }

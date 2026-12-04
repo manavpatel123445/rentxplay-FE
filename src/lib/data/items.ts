@@ -13,7 +13,8 @@ import type { Item, Review } from "@/lib/types";
  *
  * Every read is a Next.js cached function ("use cache"), tagged so a change can refresh exactly
  * what it touched: after a booking or listing edit, a Server Action calls
- * `updateTag(itemTag(id))` (or `revalidateTag(ITEMS_TAG)` for everything). Lives are short
+ * `updateTag(itemTag(id))`. A new or re-listed item also needs `updateTag(ITEMS_TAG)`: getItem only
+ * lets through slugs in the cached list of live items, which only ITEMS_TAG refreshes. Lives are short
  * ("minutes") because each item carries its booked days.
  *
  * Cached reads run outside any one request, so they send no visitor IP (`ip: null`); the API
@@ -207,8 +208,18 @@ async function itemBySlug(slug: string): Promise<Item | null> {
   }
 }
 
+/** One item the API can't serve (bad data, a 5xx) hides only itself, not the whole list. */
 async function itemsBySlug(slugs: string[]): Promise<Item[]> {
-  const items = await Promise.all(slugs.map(itemBySlug));
+  const items = await Promise.all(
+    slugs.map((slug) =>
+      itemBySlug(slug).catch((error: unknown) => {
+        // Only API errors: anything else (e.g. Next.js ending a prerender) must reach Next.js.
+        if (!(error instanceof ApiError)) throw error;
+        console.error(`items: couldn't read ${slug}`, error);
+        return null;
+      }),
+    ),
+  );
   return items.filter((item): item is Item => item !== null);
 }
 

@@ -19,7 +19,7 @@ export async function proxy(request: NextRequest) {
   if (isPrefetch(request.headers)) return NextResponse.next();
 
   try {
-    const pending = refreshTokens(refreshToken, { ip: visitorIp(request.headers) ?? null });
+    const pending = refreshTokens(refreshToken, { ip: visitorIp(request.headers) ?? null, busyRetries: 0 });
     if (!pending) return NextResponse.next();
     const fresh = await pending;
     request.cookies.set(ACCESS_COOKIE, fresh.accessToken);

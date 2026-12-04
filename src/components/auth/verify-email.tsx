@@ -19,7 +19,11 @@ export function VerifyEmail({ token, loggedIn, initial }: { token: string | null
 
   function run() {
     setResult(null);
-    void verifyEmailLink(token).then(setResult);
+    void verifyEmailLink(token)
+      .then(setResult)
+      .catch(() =>
+        setResult({ status: "error", message: "We couldn't reach GearLoop just now. Check your connection, then try again." }),
+      );
   }
 
   useEffect(() => {

@@ -82,7 +82,7 @@ export const getSessionState = cache(async (): Promise<SessionState> => {
   const { accessToken, refreshToken } = readTokens(jar);
   if (!accessToken && !refreshToken) return { status: "out" };
   try {
-    const user = parseUser(await authedApi("/me", {}, { refresh: "reuse" }));
+    const user = parseUser(await authedApi("/me", { busyRetries: 0 }, { refresh: "reuse" }));
     const method = jar.get(METHOD_COOKIE)?.value;
     return { status: "in", user: { ...user, signedInWith: method === "google" || method === "password" ? method : undefined } };
   } catch (error) {
@@ -90,6 +90,7 @@ export const getSessionState = cache(async (): Promise<SessionState> => {
     if (isApiError(error, "UNAUTHENTICATED") || isApiError(error, "TOKEN_EXPIRED") || isApiError(error, "ACCOUNT_BLOCKED")) {
       return { status: "out" };
     }
+    // Includes SESSION_NOT_RENEWED: only a refresh cookie, which the proxy couldn't use just now.
     console.error("getSession: GET /me failed", error);
     return { status: "unknown" };
   }

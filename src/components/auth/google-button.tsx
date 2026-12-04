@@ -34,7 +34,7 @@ export function GoogleButton({ next, mode, off }: { next: string; mode: "login" 
       {/* A plain <a>, not <Link>: a Route Handler that redirects to Google must never be prefetched. */}
       <a
         href={href}
-        className={cn(buttonStyles({ variant: "outline", size: "lg" }), "w-full gap-3!")}
+        className={cn(buttonStyles({ variant: "outline", size: "lg" }), "w-full")}
       >
         <Image src="/brand/google-g.svg" alt="" width={18} height={18} unoptimized className="size-[18px] shrink-0" />
         Continue with Google
