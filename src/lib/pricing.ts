@@ -6,6 +6,25 @@ export const SERVICE_FEE_RATE = 0.1;
 /** PRD late return: 1.5 × the day rate for each extra day or part day, taken from the deposit. */
 export const LATE_FEE_MULTIPLIER = 1.5;
 
+/**
+ * PRD cancellation by the renter: rent back in full more than FULL_REFUND_HOURS before pickup,
+ * half between HALF_REFUND_HOURS and FULL_REFUND_HOURS, none after that. The deposit always comes back.
+ */
+export const FULL_REFUND_HOURS = 48;
+export const HALF_REFUND_HOURS = 24;
+/** PRD deposit refund: within this many hours of the owner confirming the return's condition. */
+export const DEPOSIT_REFUND_HOURS = 24;
+/** PRD booking rules: the owner answers a request within this many hours, or it expires. */
+export const REQUEST_EXPIRY_HOURS = 24;
+/** An accepted booking must be paid within this many minutes, or the dates free up. */
+export const PAYMENT_WINDOW_MINUTES = 30;
+/** Pickup is at least this many hours after paying. */
+export const PICKUP_LEAD_HOURS = 2;
+/** Damage or missing parts: either side reports it within this many hours of the return. */
+export const DISPUTE_HOURS = 48;
+/** An owner who cancels after payment gets a strike; this many suspend their listings. */
+export const OWNER_STRIKE_LIMIT = 3;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Rental days = return date minus pickup date (PRD rule). Null if invalid. */

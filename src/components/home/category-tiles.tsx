@@ -1,10 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { RevealGroup, RevealItem } from "@/components/motion/reveal";
+import { categoryPath } from "@/lib/catalogue";
 import { formatINR } from "@/lib/format";
+import type { CategorySlug } from "@/lib/types";
 
 /** `fromRate` is the cheapest per-day rate in the category (from `lowestDayRate`). */
-export type CategoryTile = { slug: string; name: string; fromRate: number; imageUrl: string };
+export type CategoryTile = { slug: CategorySlug; name: string; fromRate: number; imageUrl: string };
 
 /** String lengths (px) and tilts (deg), so the tags hang unevenly like on a real rail. Static: no motion. */
 const DROPS = [20, 48, 30, 56, 24, 42, 34];
@@ -36,7 +38,7 @@ export function CategoryTiles({ tiles }: { tiles: CategoryTile[] }) {
               style={{ height: drop + 17 }}
             />
             <Link
-              href={`/search?category=${tile.slug}`}
+              href={categoryPath(tile.slug)}
               style={{ marginTop: drop, rotate: `${TILTS[index % TILTS.length]}deg` }}
               className="group tag-v tag-outline block origin-top hover:bg-ink"
             >

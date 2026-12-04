@@ -20,6 +20,9 @@ export function isCategorySlug(slug: string): slug is CategorySlug {
   return categories.some((c) => c.slug === slug);
 }
 
+/** The category's landing page ("Rent cameras in Ahmedabad"): link here, not to /search?category=. */
+export const categoryPath = (slug: CategorySlug) => `/rent/${slug}`;
+
 export function categoryName(slug: CategorySlug) {
   return categories.find((c) => c.slug === slug)?.name ?? slug;
 }

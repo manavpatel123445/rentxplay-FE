@@ -6,15 +6,26 @@ import { Suspense } from "react";
 import { BookingPanel } from "@/components/items/booking-panel";
 import { ItemImage } from "@/components/items/item-image";
 import { ReviewTag } from "@/components/items/review-tag";
+import { RenterQuestions } from "@/components/items/renter-questions";
 import { ReportListing } from "@/components/items/report-listing";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { getSession } from "@/lib/auth/session";
 import type { Item } from "@/lib/types";
 import { firstName, formatINR, formatRating } from "@/lib/format";
-import { dayRate, fitsRentalLength, lateFeePerDay, rentFor } from "@/lib/pricing";
+import { renterFaqs } from "@/lib/faq";
+import {
+  DEPOSIT_REFUND_HOURS,
+  DISPUTE_HOURS,
+  FULL_REFUND_HOURS,
+  HALF_REFUND_HOURS,
+  dayRate,
+  fitsRentalLength,
+  lateFeePerDay,
+  rentFor,
+} from "@/lib/pricing";
 import { getItem, listItems } from "@/lib/data/items";
-import { CITY, categoryName } from "@/lib/catalogue";
+import { CITY, categoryName, categoryPath } from "@/lib/catalogue";
 import { clampDescription } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -84,12 +95,12 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-24 md:pt-10 lg:pb-10">
       <JsonLd data={itemJsonLd(item)} />
       <nav aria-label="Breadcrumb" className="text-sm text-ink-soft">
-        <Link href="/search" className="hover:text-ink">
-          Search
+        <Link href="/" className="hover:text-ink">
+          Home
         </Link>
         {" / "}
-        <Link href={`/search?category=${item.category}`} className="hover:text-ink">
-          {categoryName(item.category)}
+        <Link href={categoryPath(item.category)} className="hover:text-ink">
+          {categoryName(item.category)} in {CITY}
         </Link>
       </nav>
 
@@ -196,14 +207,15 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
               <div>
                 <dt className="font-semibold">Your deposit</dt>
                 <dd className="mt-1 text-ink-soft">
-                  {formatINR(item.deposit)} is held while you have the item, never spent. It comes back within 24 hours of
-                  the owner checking the item, minus any late or damage costs.
+                  {formatINR(item.deposit)} is held while you have the item, never spent. It comes back within{" "}
+                  {DEPOSIT_REFUND_HOURS} hours of the owner checking the item, minus any late or damage costs.
                 </dd>
               </div>
               <div>
                 <dt className="font-semibold">Cancelling</dt>
                 <dd className="mt-1 text-ink-soft">
-                  Full refund up to 2 days before pickup, half refund up to 1 day before. Your deposit always comes back.
+                  Full refund more than {FULL_REFUND_HOURS} hours before pickup, half refund {HALF_REFUND_HOURS} to{" "}
+                  {FULL_REFUND_HOURS} hours before. Your deposit always comes back.
                 </dd>
               </div>
               <div>
@@ -215,7 +227,7 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
               <div>
                 <dt className="font-semibold">If something breaks</dt>
                 <dd className="mt-1 text-ink-soft">
-                  Either of you can report it within 48 hours of return, with photos. GearLoop decides how much of the
+                  Either of you can report it within {DISPUTE_HOURS} hours of return, with photos. GearLoop decides how much of the
                   deposit the owner keeps.
                 </dd>
               </div>
@@ -245,6 +257,9 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
               </ul>
             )}
           </section>
+
+          {/* "Can I pay the owner directly?" is already answered under Paying above. */}
+          <RenterQuestions faqs={renterFaqs(item).filter((faq) => faq.id !== "off-platform")} compact />
 
           <div className="mt-6">
             <ReportListing itemId={item.id} />
@@ -328,12 +343,12 @@ function itemJsonLd(item: Item) {
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Search", item: `${SITE_URL}/search` },
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
           {
             "@type": "ListItem",
             position: 2,
-            name: categoryName(item.category),
-            item: `${SITE_URL}/search?category=${item.category}`,
+            name: `${categoryName(item.category)} in ${CITY}`,
+            item: `${SITE_URL}${categoryPath(item.category)}`,
           },
           { "@type": "ListItem", position: 3, name: item.title, item: url },
         ],

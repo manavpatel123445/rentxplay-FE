@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { listItems } from "@/lib/data/items";
-import { categories } from "@/lib/catalogue";
+import { categories, categoryPath } from "@/lib/catalogue";
 import { SITE_URL } from "@/lib/site";
 
 /** /sitemap.xml: the pages worth finding from a search engine. Account and auth pages are left out. */
@@ -10,9 +10,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: SITE_URL, changeFrequency: "daily", priority: 1 },
     { url: `${SITE_URL}/search`, changeFrequency: "daily", priority: 0.8 },
     ...categories.map((c) => ({
-      url: `${SITE_URL}/search?category=${c.slug}`,
+      url: `${SITE_URL}${categoryPath(c.slug)}`,
       changeFrequency: "daily" as const,
-      priority: 0.6,
+      priority: 0.9,
     })),
     ...items.map((item) => ({
       url: `${SITE_URL}/items/${item.id}`,

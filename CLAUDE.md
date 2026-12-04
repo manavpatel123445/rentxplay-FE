@@ -30,7 +30,7 @@ CI (`.github/workflows/ci.yml`) runs `next typegen`, lint, `tsc` and `build` on 
 ## Layout
 
 ```
-src/app/            routes: Home, /search, /items/[id], /account, (auth)/login + /signup,
+src/app/            routes: Home, /search, /rent/[category] (category landing pages), /items/[id], /account, (auth)/login + /signup,
                     (auth-help)/forgot-password, /reset-password, /verify-email (emailed links),
                     error.tsx, global-error.tsx, not-found.tsx, /bookings (empty state), /lend (owner photo guide)
 src/components/ui/  generic pieces (Button, Badge, icons)
@@ -45,7 +45,7 @@ docs/               PRD, flows, HLD, glossary, ADRs
 
 - **Auth uses the RentXPlay API** (backend-for-frontend): Server Actions in `src/lib/auth/actions.ts` and `src/proxy.ts` call it through `src/lib/api/client.ts` (adds `X-Web-Proxy-Key` + `X-Client-IP`, retries 503 SERVER_BUSY, refreshes on TOKEN_EXPIRED with one shared refresh per token). Tokens live only in httpOnly cookies (`src/lib/auth/cookies.ts`); never pass them to client components. `getSession()` (React `cache()`, GET /me) is read only inside `<Suspense>` and never refreshes; `src/proxy.ts` refreshes before pages render. "Continue with Google" is our own link to `/auth/google/start` (full-page OAuth code flow with PKCE, `src/lib/auth/google-flow.ts`); the callback gives the code to the API and never puts a code, token or email in a URL. Env: `API_URL`, `WEB_PROXY_SECRET`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `SITE_URL` (see README). To share the dev server through a Cloudflare quick tunnel, start it with `DEV_TUNNEL_HOST=<name>.trycloudflare.com`.
 - Pages read listings only through `src/lib/data/items.ts` (`listItems`, `getItem`, `searchItems`, `listAreas`), which calls the API (cached for minutes, prices converted from paise to rupees, item `id` = API slug). A `next build` with no `API_URL` (CI) gets no items, so pages must handle an empty catalogue. After a booking or listing change, call `updateTag(itemTag(id))`; after creating, pausing or re-listing an item, also `updateTag(ITEMS_TAG)` (getItem checks the cached list of live slugs).
-- SEO: per-item `generateMetadata`, `items/[id]/opengraph-image.tsx`, `sitemap.ts`, `robots.ts`. Set `SITE_URL` in production so share and canonical links are absolute.
+- SEO: link to categories with `categoryPath()` (`/rent/<slug>`, the indexed landing page; `/search?category=` points its canonical there), per-item `generateMetadata`, `items/[id]/opengraph-image.tsx`, `sitemap.ts`, `robots.ts`. Set `SITE_URL` in production so share and canonical links are absolute.
 - Animation uses `motion/react`; `MotionProvider` in the root layout respects reduced motion. Take springs, durations and easings from `src/lib/motion.ts` (`spring.snap`, `spring.slide`, `spring.settle`, `spring.pop`, `spring.swing`, `duration.*`, `ease.*`), not inline numbers.
 
 - Server Components by default; add `"use client"` only for state or browser APIs (e.g. `booking-panel.tsx`, `nav-links.tsx`).

@@ -4,6 +4,7 @@ import { NearestSortLink } from "@/components/location/nearest-sort-link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { ItemCard } from "@/components/items/item-card";
+import { PricingPlainly } from "@/components/items/pricing-plainly";
 import { HeroSearch } from "@/components/search/hero-search";
 import { searchOptions } from "@/components/search/search-options";
 import { cn } from "@/lib/cn";
@@ -11,7 +12,7 @@ import { addDays, todayInIndiaISO } from "@/lib/dates";
 import { formatINR, formatShortDate } from "@/lib/format";
 import { listAreas, listItems, searchItems } from "@/lib/data/items";
 import { CATEGORY_SEARCH_NAME, clampDescription } from "@/lib/seo";
-import { CITY, categories, type SearchFilters } from "@/lib/catalogue";
+import { CITY, categories, categoryPath, type SearchFilters } from "@/lib/catalogue";
 import { rentalDays } from "@/lib/pricing";
 
 /**
@@ -37,7 +38,8 @@ export async function generateMetadata(props: PageProps<"/search">): Promise<Met
   const clean = new URLSearchParams();
   if (category) clean.set("category", category.slug);
   if (area) clean.set("area", area);
-  const canonical = clean.size ? `/search?${clean}` : "/search";
+  // A category on its own has a landing page (/rent/<category>); that is the one to index.
+  const canonical = category && !area ? categoryPath(category.slug) : clean.size ? `/search?${clean}` : "/search";
   const filtered = Object.keys(params).some((key) => key !== "category" && key !== "area");
 
   return {
@@ -128,7 +130,8 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
   const dates = inOrder && !pastDates && !tooFar ? { from: rawFrom, to: rawTo } : undefined;
   const badDates = Boolean(rawFrom && rawTo && !inOrder);
 
-  const { suggestions, areaCounts } = searchOptions(await listItems());
+  const allItems = await listItems();
+  const { suggestions, areaCounts } = searchOptions(allItems);
   const results = await searchItems({ q, category, area, near, delivery, maxPrice, sort, ...dates });
   // Items that match everything except the dates: booked then, or not rentable for that many days.
   const notFreeCount = dates ? (await searchItems({ q, category, area, delivery, maxPrice })).length - results.length : 0;
@@ -260,6 +263,9 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
           </Link>
         </div>
       )}
+
+      {/* The rules for the category being browsed (or everything), not just the filtered results. */}
+      <PricingPlainly items={allItems.filter((item) => !category || item.category === category)} />
     </>
   );
 }
