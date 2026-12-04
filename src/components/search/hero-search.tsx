@@ -13,6 +13,7 @@ import { cn } from "@/lib/cn";
 import { localTodayISO } from "@/lib/dates";
 import { formatINR, formatShortDate } from "@/lib/format";
 import { AreaMap } from "./area-map";
+import { useSavedDates, writeSavedDates } from "./saved-dates";
 import { useLocationArea, type LocateStatus } from "./use-location-area";
 import { itemPhoto } from "@/lib/item-photo";
 import { duration, ease, spring } from "@/lib/motion";
@@ -75,9 +76,28 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
   const [panel, setPanel] = useState<"none" | "suggest" | "area" | "dates">("none");
   const areaNames = areas.map((a) => a.name);
   const { area, nearYou, status: locateStatus, locate, choose } = useLocationArea(areaNames, initial?.area);
+  const savedDates = useSavedDates();
   const [active, setActive] = useState(-1);
-  const [range, setRange] = useState<Range>(initial?.dates ?? { from: null, to: null });
+  const [localRange, setLocalRange] = useState<Range>(initial?.dates ?? { from: null, to: null });
+  const [partialFrom, setPartialFrom] = useState<string | null>(null);
   const [today, setToday] = useState<string | null>(null);
+  const range: Range =
+    initial !== undefined
+      ? localRange
+      : partialFrom
+        ? { from: partialFrom, to: null }
+        : (savedDates ?? { from: null, to: null });
+
+  function handleRangeChange(next: Range) {
+    if (initial !== undefined) setLocalRange(next);
+    if (next.from && !next.to) {
+      if (initial === undefined) setPartialFrom(next.from);
+      return;
+    }
+    if (initial === undefined) setPartialFrom(null);
+    if (next.from && next.to) writeSavedDates({ from: next.from, to: next.to });
+    else writeSavedDates(null);
+  }
 
   // Close the open panel on a click or tap anywhere outside the form.
   useEffect(() => {
@@ -134,6 +154,7 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
   // <Form> (next/form) does the navigation: it builds /search?… from the fields, goes there
   // client-side and prefetches the page while the bar is on screen. Here we only close the panels.
   function onSubmit() {
+    if (dates) writeSavedDates(dates);
     close();
   }
 
@@ -503,7 +524,7 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
             <RangeCalendar
               today={today}
               value={range}
-              onChange={setRange}
+              onChange={handleRangeChange}
               unavailable={[]}
               minDays={1}
               maxDays={MAX_DAYS}

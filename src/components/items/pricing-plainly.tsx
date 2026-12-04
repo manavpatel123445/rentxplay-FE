@@ -7,6 +7,7 @@ import {
   SERVICE_FEE_RATE,
   fitsRentalLength,
   quote,
+  tierSavingPercent,
 } from "@/lib/pricing";
 import type { Item } from "@/lib/types";
 
@@ -88,7 +89,7 @@ function range(values: number[]) {
 
 function pricingRows(items: Item[]): { label: string; text: string }[] {
   const has = items.length > 0;
-  const savings = items.map((item) => Math.round((1 - item.prices.sevenPlus / item.prices.oneDay) * 100));
+  const savings = items.map((item) => tierSavingPercent(item.prices.oneDay, item.prices.sevenPlus));
   const bestSaving = has ? Math.max(...savings) : 0;
   const delivering = items.filter((item) => item.deliveryFee !== null);
   const fees = delivering.map((item) => item.deliveryFee ?? 0);

@@ -2,12 +2,14 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
+import { readSavedDates, writeSavedDates } from "@/components/search/saved-dates";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { localTodayISO } from "@/lib/dates";
 import { formatINR, formatShortDate } from "@/lib/format";
 import { fitsRentalLength, overlapsUnavailable, quote, rentalDays } from "@/lib/pricing";
 import type { Handover, Item } from "@/lib/types";
+import { useItemDates } from "./item-dates-context";
 import { RangeCalendar, type Range } from "./range-calendar";
 
 /** Dates carried over from search, kept only if they are valid and free for this item. */
@@ -27,10 +29,11 @@ export function BookingPanel({ item, loggedIn }: { item: Item; loggedIn: boolean
   const id = useId();
   const router = useRouter();
   const params = useSearchParams();
+  const { setSelectedDays } = useItemDates();
   const [checkoutSoon, setCheckoutSoon] = useState(false);
   const [today, setToday] = useState<string | null>(null);
   const [range, setRange] = useState<Range>({ from: null, to: null });
-  const [dropped, setDropped] = useState(false);
+  const [dropped, setDropped] = useState<"search" | "saved" | null>(null);
   const [handover, setHandover] = useState<Handover>("pickup");
   /** Just came back from logging in to book. */
   const [resumed, setResumed] = useState(false);
@@ -40,20 +43,27 @@ export function BookingPanel({ item, loggedIn }: { item: Item; loggedIn: boolean
   // "Today" depends on the viewer's clock, so it is read after mount, never during prerender.
   useEffect(() => {
     const t = localTodayISO();
-    const init = initialRange(item, params.get("from"), params.get("to"), t);
+    const urlFrom = params.get("from");
+    const urlTo = params.get("to");
+    const hasUrl = Boolean(urlFrom && urlTo);
+    const saved = hasUrl ? null : readSavedDates();
+    const init = initialRange(item, urlFrom ?? saved?.from ?? null, urlTo ?? saved?.to ?? null, t);
+    const initDays = init.range.from && init.range.to ? rentalDays(init.range.from, init.range.to) : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the client clock and URL
     setToday(t);
     setRange(init.range);
-    setDropped(init.dropped);
+    setDropped(init.dropped ? (hasUrl ? "search" : "saved") : null);
+    setSelectedDays(initDays);
     if (params.get("handover") === "delivery" && item.deliveryFee !== null) setHandover("delivery");
     if (loggedIn && params.get("resume") === "1") {
       setResumed(true);
       // Read once, then drop it from the URL, so a refresh, bookmark or shared link doesn't repeat the note.
       const rest = new URLSearchParams(params.toString());
       rest.delete("resume");
-      router.replace(`/items/${item.id}?${rest.toString()}`, { scroll: false });
+      const qs = rest.toString();
+      router.replace(qs ? `/items/${item.id}?${qs}` : `/items/${item.id}`, { scroll: false });
     }
-  }, [item, params, loggedIn, router]);
+  }, [item, params, loggedIn, router, setSelectedDays]);
 
   // The panel streams in after the page, so a #book link (back from logging in, or shared) lands
   // before it exists. Scroll to it once it is here.
@@ -97,7 +107,9 @@ export function BookingPanel({ item, loggedIn }: { item: Item; loggedIn: boolean
           <p role="alert" className="mt-3 rounded-card bg-tag-wash px-3 py-2 text-sm">
             {resumed
               ? "The dates you picked stopped being free while you were logging in. Pick new ones below."
-              : "Your search dates aren't free for this item. Pick new ones below."}
+              : dropped === "saved"
+                ? "Your saved dates aren't free for this item. Pick new ones below."
+                : "Your search dates aren't free for this item. Pick new ones below."}
           </p>
         )}
         {resumed && !dropped && q && (
@@ -114,7 +126,11 @@ export function BookingPanel({ item, loggedIn }: { item: Item; loggedIn: boolean
               value={range}
               onChange={(r) => {
                 setRange(r);
-                setDropped(false);
+                const nextDays = r.from && r.to ? rentalDays(r.from, r.to) : null;
+                setSelectedDays(nextDays);
+                if (r.from && r.to) writeSavedDates({ from: r.from, to: r.to });
+                else if (!r.from && !r.to) writeSavedDates(null);
+                setDropped(null);
                 setCheckoutSoon(false);
                 setResumed(false);
                 setNudge(null);

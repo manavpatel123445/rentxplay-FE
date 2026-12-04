@@ -4,8 +4,16 @@ import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { addDays, formatMonth, monthGrid } from "@/lib/dates";
 import { formatShortDate } from "@/lib/format";
+import { rentalDays } from "@/lib/pricing";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+const LENGTH_SHORTCUTS = [
+  { days: 2, label: "2 days" },
+  { days: 3, label: "3 days" },
+  { days: 7, label: "1 week" },
+  { days: 14, label: "2 weeks" },
+] as const;
 
 export type Range = { from: string | null; to: string | null };
 
@@ -32,22 +40,24 @@ export function RangeCalendar({ today, value, onChange, unavailable, minDays, ma
   const isBooked = (d: string) => unavailable.some((r) => d >= r.from && d <= r.to);
   const isPast = (d: string) => d < today;
 
-  // While a pickup is chosen and the return is not, work out the window of valid return dates.
+  // Work out the window of valid return dates from the chosen pickup day.
   const choosingReturn = Boolean(value.from && !value.to);
-  let returnMin = "";
-  let returnMax = "";
-  if (value.from && choosingReturn) {
+  let windowMin = "";
+  let windowMax = "";
+  if (value.from) {
     const pickup = value.from;
-    returnMin = addDays(pickup, minDays);
-    returnMax = addDays(pickup, maxDays);
+    windowMin = addDays(pickup, minDays);
+    windowMax = addDays(pickup, maxDays);
     // The return may fall on the first booked day (the item comes back that morning), not after it.
     const nextBooked = unavailable
       .map((r) => r.from)
       .filter((f) => f > pickup)
       .sort()[0];
-    if (nextBooked && nextBooked < returnMax) returnMax = nextBooked;
+    if (nextBooked && nextBooked < windowMax) windowMax = nextBooked;
   }
-  const validReturn = (d: string) => choosingReturn && d >= returnMin && d <= returnMax;
+  const validReturn = (d: string) => choosingReturn && d >= windowMin && d <= windowMax;
+  const currentDays = value.from && value.to ? rentalDays(value.from, value.to) : null;
+  const shortcuts = value.from && windowMin <= windowMax ? LENGTH_SHORTCUTS.filter((s) => s.days >= minDays && s.days <= maxDays) : [];
 
   function pick(d: string) {
     if (validReturn(d)) onChange({ from: value.from, to: d });
@@ -131,12 +141,41 @@ export function RangeCalendar({ today, value, onChange, unavailable, minDays, ma
         })}
       </div>
 
+      {value.from && shortcuts.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Quick rental lengths">
+          {shortcuts.map((s) => {
+            const target = addDays(value.from ?? "", s.days);
+            const available = target <= windowMax;
+            const selected = currentDays === s.days;
+            return (
+              <button
+                key={s.days}
+                type="button"
+                disabled={!available}
+                aria-pressed={selected}
+                onClick={() => value.from && onChange({ from: value.from, to: target })}
+                className={cn(
+                  "h-8 rounded-full border px-3 text-xs font-medium transition-colors",
+                  selected
+                    ? "border-ink bg-ink font-semibold text-paper"
+                    : available
+                      ? "border-rule bg-card text-ink hover:border-ink"
+                      : "cursor-not-allowed border-rule/60 text-ink-soft/40",
+                )}
+              >
+                {s.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <p className="mt-3 min-h-5 text-xs text-ink-soft" aria-live="polite">
         {!value.from && "Tap your pickup day."}
         {choosingReturn &&
           value.from &&
-          (returnMin <= returnMax
-            ? `Now tap your return day: ${formatShortDate(returnMin)} to ${formatShortDate(returnMax)}.`
+          (windowMin <= windowMax
+            ? `Now tap your return day: ${formatShortDate(windowMin)} to ${formatShortDate(windowMax)}.`
             : `It's booked again too soon after ${formatShortDate(value.from)}. Pick another pickup day.`)}
         {value.from && value.to && (
           <button type="button" className="font-semibold text-action hover:underline" onClick={() => onChange({ from: null, to: null })}>

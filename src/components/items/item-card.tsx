@@ -2,11 +2,12 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
 import { CheckIcon } from "@/components/ui/icons";
-import { firstName, formatINR, formatRating } from "@/lib/format";
-import { rentFor, rentalDays } from "@/lib/pricing";
+import { firstName } from "@/lib/format";
+import { rentalDays } from "@/lib/pricing";
 import type { Item } from "@/lib/types";
 import { ItemDistance } from "@/components/location/item-distance";
 import { AvailabilityNote } from "./availability-note";
+import { ItemCardStub, ItemCompactPrice } from "./item-card-price";
 import { ItemImage } from "./item-image";
 
 /**
@@ -16,12 +17,15 @@ import { ItemImage } from "./item-image";
 export function ItemCard({
   item,
   dates,
+  rememberDates = true,
   eager,
   hidePopular,
   feature,
 }: {
   item: Item;
   dates?: { from: string; to: string };
+  /** Show prices and availability for remembered device dates when `dates` is not set. */
+  rememberDates?: boolean;
   /** Load the image straight away: set for cards in the first row. */
   eager?: boolean;
   /** Leave out the "Popular" badge where the section already says so. */
@@ -31,6 +35,16 @@ export function ItemCard({
 }) {
   const days = dates ? rentalDays(dates.from, dates.to) : null;
   const href = days && dates ? `/items/${item.id}?from=${dates.from}&to=${dates.to}` : `/items/${item.id}`;
+  const availabilityProps = { unavailable: item.unavailable, minDays: item.minDays, maxDays: item.maxDays };
+  const stubProps = {
+    prices: item.prices,
+    minDays: item.minDays,
+    maxDays: item.maxDays,
+    unavailable: item.unavailable,
+    rating: item.rating,
+    reviewCount: item.reviewCount,
+    deliveryFee: item.deliveryFee,
+  };
 
   return (
     <Link href={href} className="group tag-v tag-outline relative block h-full hover:bg-ink">
@@ -75,34 +89,10 @@ export function ItemCard({
               Free on your dates
             </p>
           ) : (
-            <AvailabilityNote item={item} />
+            <AvailabilityNote item={availabilityProps} rememberDates={rememberDates} />
           )}
         </div>
-        <div className="perforated -mx-3 mt-auto px-4 py-3">
-          <div className="flex items-baseline justify-between gap-2">
-            {days ? (
-              <p className="whitespace-nowrap">
-                <span className="type-price text-3xl">{formatINR(rentFor(item, days))}</span>
-                <span className="text-sm text-ink-soft">
-                  {" "}
-                  for {days} {days === 1 ? "day" : "days"}
-                </span>
-              </p>
-            ) : (
-              <p className="whitespace-nowrap">
-                <span className={cn("type-price", feature ? "text-4xl" : "text-3xl")}>{formatINR(item.prices.oneDay)}</span>
-                <span className="text-sm text-ink-soft"> a day</span>
-              </p>
-            )}
-            <p className="shrink-0 text-sm">
-              <span className="font-semibold">{formatRating(item.rating)}</span>
-              {item.reviewCount > 0 && <span className="sr-only"> from {item.reviewCount} reviews</span>}
-            </p>
-          </div>
-          <p className="mt-1 text-sm text-ink-soft">
-            {item.deliveryFee === null ? "Pickup only" : `Pickup, or delivery for ${formatINR(item.deliveryFee)}`}
-          </p>
-        </div>
+        <ItemCardStub item={stubProps} dates={dates} rememberDates={rememberDates} feature={feature} />
       </article>
       {item.popular && !hidePopular && (
         <Badge tone="popular" className="absolute right-5 top-10">
@@ -118,12 +108,15 @@ export function ItemCard({
  * and the price on a perforated stub at the right (under the details on phones).
  */
 export function ItemCardCompact({ item }: { item: Item }) {
-  const price = (
-    <>
-      <span className="type-price text-2xl">{formatINR(item.prices.oneDay)}</span>
-      <span className="text-xs text-ink-soft"> a day</span>
-    </>
-  );
+  const priceProps = {
+    prices: item.prices,
+    minDays: item.minDays,
+    maxDays: item.maxDays,
+    unavailable: item.unavailable,
+    rating: item.rating,
+    reviewCount: item.reviewCount,
+    deliveryFee: item.deliveryFee,
+  };
   return (
     <Link href={`/items/${item.id}`} className="group tag-h tag-outline relative block h-full hover:bg-ink">
       <article className="tag-h relative flex h-full items-stretch bg-card">
@@ -138,18 +131,9 @@ export function ItemCardCompact({ item }: { item: Item }) {
           <p className="text-sm">
             Lent by <span className="font-semibold">{firstName(item.owner.name)}</span> in {item.area}
           </p>
-          <p className="mt-1 whitespace-nowrap sm:hidden">
-            {price}
-            <span className="ml-3 text-sm font-semibold">{formatRating(item.rating)}</span>
-          </p>
+          <ItemCompactPrice item={priceProps} layout="inline" />
         </div>
-        <div className="hidden w-32 shrink-0 flex-col items-end justify-center border-l-2 border-dashed border-rule px-4 sm:flex">
-          <p className="whitespace-nowrap">{price}</p>
-          <p className="mt-1 text-sm font-semibold">
-            {formatRating(item.rating)}
-            {item.reviewCount > 0 && <span className="sr-only"> from {item.reviewCount} reviews</span>}
-          </p>
-        </div>
+        <ItemCompactPrice item={priceProps} layout="stub" />
       </article>
     </Link>
   );

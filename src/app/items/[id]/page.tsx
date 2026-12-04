@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { ItemDistance } from "@/components/location/item-distance";
 import { Suspense } from "react";
 import { BookingPanel } from "@/components/items/booking-panel";
+import { ItemDatesProvider } from "@/components/items/item-dates-context";
 import { ItemImage } from "@/components/items/item-image";
+import { PricingTiers } from "@/components/items/pricing-tiers";
 import { ReviewTag } from "@/components/items/review-tag";
 import { RenterQuestions } from "@/components/items/renter-questions";
 import { ReportListing } from "@/components/items/report-listing";
@@ -19,10 +21,7 @@ import {
   DISPUTE_HOURS,
   FULL_REFUND_HOURS,
   HALF_REFUND_HOURS,
-  dayRate,
-  fitsRentalLength,
   lateFeePerDay,
-  rentFor,
 } from "@/lib/pricing";
 import { getItem, listItems } from "@/lib/data/items";
 import { CITY, categoryName, categoryPath } from "@/lib/catalogue";
@@ -86,11 +85,6 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
   const item = await getItem(id);
   if (!item) notFound();
 
-  // Prices for each rental length, so renters see the saving without doing the maths.
-  const lengths = [1, 3, 7]
-    .filter((d) => fitsRentalLength(item, d))
-    .map((days) => ({ days, rate: dayRate(item, days), total: rentFor(item, days) }));
-
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-24 md:pt-10 lg:pb-10">
       <JsonLd data={itemJsonLd(item)} />
@@ -104,7 +98,8 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
         </Link>
       </nav>
 
-      <div className="mt-4 grid gap-8 lg:grid-cols-[1fr_360px]">
+      <ItemDatesProvider>
+        <div className="mt-4 grid gap-8 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0">
           <ItemImage item={item} eager className="aspect-[4/3] w-full rounded-card" />
 
@@ -139,28 +134,7 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
             </div>
           </dl>
 
-          <section aria-labelledby="pricing" className="mt-6">
-            <h2 id="pricing" className="sr-only">
-              Pricing
-            </h2>
-            <div className="grid grid-cols-3 gap-2">
-              {lengths.map((l) => (
-                <div key={l.days} className="rounded-card border-2 border-ink p-3 text-center">
-                  <p className="text-xs text-ink-soft">
-                    {l.days} {l.days === 1 ? "day" : "days"}
-                  </p>
-                  <p className="type-price text-2xl">{formatINR(l.total)}</p>
-                  <p className={l.rate < item.prices.oneDay ? "text-xs font-semibold text-ok-ink" : "text-xs text-ink-soft"}>
-                    {formatINR(l.rate)} a day
-                  </p>
-                </div>
-              ))}
-            </div>
-            <p className="mt-3 text-sm">
-              Plus a <strong>{formatINR(item.deposit)}</strong> deposit that comes back after you return it. Rent for{" "}
-              {item.minDays} to {item.maxDays} days.
-            </p>
-          </section>
+          <PricingTiers item={item} />
 
           <section aria-labelledby="about" className="mt-8">
             <h2 id="about" className="text-lg font-bold">
@@ -272,7 +246,8 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
             <ViewerBookingPanel item={item} />
           </Suspense>
         </aside>
-      </div>
+        </div>
+      </ItemDatesProvider>
 
       {/* Phones and tablets: price and a jump to the calendar stay in reach. The tab bar is hidden here (TabBar). */}
       <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-rule bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">

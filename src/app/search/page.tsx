@@ -6,6 +6,7 @@ import { Suspense, type ReactNode } from "react";
 import { ItemCard } from "@/components/items/item-card";
 import { PricingPlainly } from "@/components/items/pricing-plainly";
 import { HeroSearch } from "@/components/search/hero-search";
+import { ClearSavedDatesLink, SearchSavedDatesPrompt } from "@/components/search/saved-dates-banner";
 import { searchOptions } from "@/components/search/search-options";
 import { cn } from "@/lib/cn";
 import { addDays, todayInIndiaISO } from "@/lib/dates";
@@ -129,6 +130,11 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
   const tooFar = inOrder && !pastDates && rawTo > addDays(today, BOOKING_HORIZON_DAYS);
   const dates = inOrder && !pastDates && !tooFar ? { from: rawFrom, to: rawTo } : undefined;
   const badDates = Boolean(rawFrom && rawTo && !inOrder);
+  const baseParams: Record<string, string> = {};
+  for (const [key, value] of Object.entries(params)) {
+    const v = one(value);
+    if (v && key !== "from" && key !== "to") baseParams[key] = v;
+  }
 
   const allItems = await listItems();
   const { suggestions, areaCounts } = searchOptions(allItems);
@@ -172,19 +178,21 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
           </Link>
         </p>
       )}
-      {dates && (
+      {dates ? (
         <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
           <span className="rounded-full bg-ok-wash px-3 py-1 font-semibold text-ok-ink">
             Free <span className="font-mono">{formatShortDate(dates.from)}</span> to{" "}
             <span className="font-mono">{formatShortDate(dates.to)}</span>
           </span>
-          <Link
+          <ClearSavedDatesLink
             href={hrefWith(params, { from: undefined, to: undefined })}
             className="font-semibold text-action hover:underline"
           >
             Clear dates
-          </Link>
+          </ClearSavedDatesLink>
         </p>
+      ) : (
+        <SearchSavedDatesPrompt baseParams={baseParams} />
       )}
 
       <div className="mt-4 flex gap-2 overflow-x-auto pb-2" aria-label="Category filter">
@@ -243,7 +251,7 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
       {results.length > 0 ? (
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {results.map((item, index) => (
-            <ItemCard key={item.id} item={item} dates={dates} eager={index < 4} />
+            <ItemCard key={item.id} item={item} dates={dates} rememberDates={false} eager={index < 4} />
           ))}
         </div>
       ) : (
@@ -258,9 +266,9 @@ async function Results({ searchParams }: { searchParams: Promise<Params> }) {
               ? "Try moving your dates, or a longer or shorter rental."
               : "Try other words or remove a filter."}
           </p>
-          <Link href="/search" className="mt-4 inline-block text-sm font-semibold text-action hover:underline">
+          <ClearSavedDatesLink href="/search" className="mt-4 inline-block text-sm font-semibold text-action hover:underline">
             Clear all filters
-          </Link>
+          </ClearSavedDatesLink>
         </div>
       )}
 

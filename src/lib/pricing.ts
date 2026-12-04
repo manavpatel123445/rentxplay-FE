@@ -41,15 +41,44 @@ export function lowestDayRate(items: Item[]): number | null {
 }
 
 /** The per-day rate for a booking of `days` days. */
-export function dayRate(item: Item, days: number) {
+export function dayRate(item: Pick<Item, "prices">, days: number) {
   if (days >= 7) return item.prices.sevenPlus;
   if (days >= 3) return item.prices.threePlus;
   return item.prices.oneDay;
 }
 
 /** Rent for `days` days at the tier rate for that length (before the service fee). */
-export function rentFor(item: Item, days: number) {
+export function rentFor(item: Pick<Item, "prices">, days: number) {
   return dayRate(item, days) * days;
+}
+
+/** Which rate tier (1, 3 or 7 days) applies for a booking of `days` days. */
+export function rateTierDays(days: number): 1 | 3 | 7 {
+  if (days >= 7) return 7;
+  if (days >= 3) return 3;
+  return 1;
+}
+
+/** Whole-percent daily saving vs. the 1-day rate, or 0 if not cheaper. */
+export function tierSavingPercent(oneDay: number, rate: number): number {
+  if (oneDay <= 0 || rate >= oneDay) return 0;
+  return Math.round((1 - rate / oneDay) * 100);
+}
+
+/** Lowest multi-day rate this item offers within its allowed rental length, if cheaper than 1 day. */
+export function bestTierOffer(
+  item: Pick<Item, "prices" | "minDays" | "maxDays">,
+): { minDays: 3 | 7; rate: number; savingPercent: number } | null {
+  for (const tier of [
+    { minDays: 7 as const, rate: item.prices.sevenPlus },
+    { minDays: 3 as const, rate: item.prices.threePlus },
+  ]) {
+    const savingPercent = tierSavingPercent(item.prices.oneDay, tier.rate);
+    if (savingPercent > 0 && item.minDays <= tier.minDays && item.maxDays >= tier.minDays) {
+      return { minDays: tier.minDays, rate: tier.rate, savingPercent };
+    }
+  }
+  return null;
 }
 
 /** Charged per extra day when an item comes back late. Based on the 1-day rate. */
@@ -58,7 +87,7 @@ export function lateFeePerDay(item: Item) {
 }
 
 /** True if the item can be rented for this many days (owner's minimum and maximum). */
-export function fitsRentalLength(item: Item, days: number) {
+export function fitsRentalLength(item: Pick<Item, "minDays" | "maxDays">, days: number) {
   return days >= item.minDays && days <= item.maxDays;
 }
 
@@ -89,7 +118,7 @@ export function quote(item: Item, days: number, handover: Handover): Quote {
 }
 
 /** True if [start, end) overlaps any unavailable range of the item. */
-export function overlapsUnavailable(item: Item, start: string, end: string) {
+export function overlapsUnavailable(item: Pick<Item, "unavailable">, start: string, end: string) {
   return item.unavailable.some((r) => start <= r.to && end > r.from);
 }
 

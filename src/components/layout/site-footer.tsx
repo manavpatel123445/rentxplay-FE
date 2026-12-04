@@ -1,6 +1,15 @@
 import Link from "next/link";
+import { CITY, categories, categoryPath } from "@/lib/catalogue";
+import { CATEGORY_SEARCH_NAME } from "@/lib/seo";
 
 const columns = [
+  {
+    title: `Rent in ${CITY}`,
+    links: categories.map((c) => ({
+      href: categoryPath(c.slug),
+      label: `Rent ${CATEGORY_SEARCH_NAME[c.slug]} in ${CITY}`,
+    })),
+  },
   {
     title: "Renting",
     links: [
@@ -30,7 +39,8 @@ const columns = [
 ];
 
 /**
- * Site footer: where people look for the rules before paying a deposit to a stranger.
+ * Site footer: where people look for the rules before paying a deposit to a stranger, plus links
+ * to every category landing page in Ahmedabad.
  * TODO(S-help): link Help and Contact once those pages exist. The privacy policy must stay linked
  * from every page (Google's OAuth brand verification checks the home page for it).
  */
@@ -38,8 +48,8 @@ export function SiteFooter() {
   return (
     // Bottom padding keeps the phone tab bar (or the item page's price bar) off the footer.
     <footer className="border-t border-rule bg-card pb-20 md:pb-0">
-      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-8 px-5 py-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
-        <div className="col-span-2 lg:col-span-1">
+      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-8 px-5 py-10 md:grid-cols-3 lg:grid-cols-[1.2fr_1.45fr_1fr_1fr_1fr_1fr]">
+        <div className="col-span-2 md:col-span-1">
           <p className="type-condensed text-2xl font-extrabold tracking-tight">GearLoop</p>
           <p className="mt-2 max-w-xs text-sm text-ink-soft">
             Rent cameras, consoles, drones and more from verified owners in Ahmedabad.
@@ -53,7 +63,7 @@ export function SiteFooter() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="inline-flex min-h-11 items-center text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline md:min-h-9"
+                    className="inline-flex min-h-11 items-center py-1 text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline md:min-h-8"
                   >
                     {link.label}
                   </Link>

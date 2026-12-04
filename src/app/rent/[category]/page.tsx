@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ItemCard } from "@/components/items/item-card";
 import { PricingPlainly } from "@/components/items/pricing-plainly";
 import { RenterQuestions } from "@/components/items/renter-questions";
+import { CategoryDatesBar } from "@/components/search/saved-dates-banner";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ButtonLink } from "@/components/ui/button";
 import { ArrowIcon } from "@/components/ui/icons";
@@ -121,12 +122,7 @@ async function CategoryContent({ params }: { params: Promise<{ category: string 
 
       {items.length > 0 ? (
         <>
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-ink-soft">Popular first. Pick your dates in search to see who&apos;s free.</p>
-            <ButtonLink href={searchHref} variant="secondary" size="sm">
-              Pick dates and filter
-            </ButtonLink>
-          </div>
+          <CategoryDatesBar searchHref={searchHref} />
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {items.map((item, index) => (
               <ItemCard key={item.id} item={item} eager={index < 4} />
