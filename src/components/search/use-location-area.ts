@@ -37,8 +37,7 @@ export function useLocationArea(
       return;
     }
     setStatus("locating");
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
+    const found = ({ coords }: GeolocationPosition) => {
         const near = nearestArea({ lat: coords.latitude, lng: coords.longitude }, areasKey.split("|"));
         if (!near) {
           setStatus("outside");
@@ -49,10 +48,18 @@ export function useLocationArea(
         setStatus("found");
         writeSavedArea({ name: near.area, fromLocation: true });
         onFound?.(near.area);
+    };
+    const failed = (error: GeolocationPositionError) => setStatus(error.code === error.PERMISSION_DENIED ? "denied" : "unavailable");
+    navigator.geolocation.getCurrentPosition(
+      found,
+      (error) => {
+        if (error.code === error.PERMISSION_DENIED) return failed(error);
+        // The quick, coarse fix failed (no Wi-Fi position, or it timed out): ask once more for a
+        // precise one, which can use GPS or a fresh Wi-Fi scan, before giving up.
+        navigator.geolocation.getCurrentPosition(found, failed, { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 });
       },
-      (error) => setStatus(error.code === error.PERMISSION_DENIED ? "denied" : "unavailable"),
       // Neighbourhood-level is all we need: coarse, quick, and a recent fix is fine.
-      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 10 * 60_000 },
+      { enableHighAccuracy: false, timeout: 8_000, maximumAge: 10 * 60_000 },
     );
   }, [areasKey]);
 

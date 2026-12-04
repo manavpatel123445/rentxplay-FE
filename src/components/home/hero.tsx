@@ -68,6 +68,8 @@ export function Hero({
               areas={areas}
               city={city}
               example={featured?.title}
+              // The home page draws the area map right below the search bar; one map is enough.
+              areaMap={false}
             />
           </div>
 

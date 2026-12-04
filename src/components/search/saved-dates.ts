@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { addDays, localTodayISO } from "@/lib/dates";
-import { rentalDays } from "@/lib/pricing";
+import { addDays, todayInIndiaISO } from "@/lib/dates";
+import { BOOKING_HORIZON_DAYS, MAX_RENTAL_DAYS, rentalDays } from "@/lib/pricing";
 
 /**
  * The rental dates this device last chose, shared across the web app: the search bar and booking
@@ -14,8 +14,6 @@ const STORAGE_KEY = "gearloop:dates";
 const CHANGE_EVENT = "gearloop:dates-change";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const MAX_RENTAL_DAYS = 30;
-const BOOKING_HORIZON_DAYS = 180;
 
 export type SavedDates = { from: string; to: string };
 
@@ -45,7 +43,7 @@ function rawValue() {
 }
 
 export function readSavedDates(): SavedDates | null {
-  return parse(rawValue(), localTodayISO());
+  return parse(rawValue(), todayInIndiaISO());
 }
 
 /** Saves (or clears, with null) the dates and tells every reader on the page. */
@@ -71,5 +69,5 @@ function subscribe(onChange: () => void) {
 /** Remembered dates, kept in sync live. Null on the server and before anything is chosen. */
 export function useSavedDates(): SavedDates | null {
   const raw = useSyncExternalStore(subscribe, rawValue, () => null);
-  return useMemo(() => (raw ? parse(raw, localTodayISO()) : null), [raw]);
+  return useMemo(() => (raw ? parse(raw, todayInIndiaISO()) : null), [raw]);
 }

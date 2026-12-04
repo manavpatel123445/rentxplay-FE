@@ -14,6 +14,10 @@ export const FULL_REFUND_HOURS = 48;
 export const HALF_REFUND_HOURS = 24;
 /** PRD deposit refund: within this many hours of the owner confirming the return's condition. */
 export const DEPOSIT_REFUND_HOURS = 24;
+/** PRD: a rental is at most this many days long. */
+export const MAX_RENTAL_DAYS = 30;
+/** Bookings open this many days ahead (about 6 months). */
+export const BOOKING_HORIZON_DAYS = 180;
 /** PRD booking rules: the owner answers a request within this many hours, or it expires. */
 export const REQUEST_EXPIRY_HOURS = 24;
 /** An accepted booking must be paid within this many minutes, or the dates free up. */

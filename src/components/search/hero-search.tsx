@@ -12,6 +12,7 @@ import { ArrowIcon, CalendarIcon, LocateIcon, PinIcon, SearchIcon } from "@/comp
 import { cn } from "@/lib/cn";
 import { localTodayISO } from "@/lib/dates";
 import { formatINR, formatShortDate } from "@/lib/format";
+import { MAX_RENTAL_DAYS } from "@/lib/pricing";
 import { AreaMap } from "./area-map";
 import { useSavedDates, writeSavedDates } from "./saved-dates";
 import { useLocationArea, type LocateStatus } from "./use-location-area";
@@ -40,11 +41,11 @@ type Props = {
   example?: string;
   /** What the page already searched for (/search), so the bar opens showing it. Dates only when valid. */
   initial?: { query?: string; area: string | null; dates?: { from: string; to: string } };
+  /** Show the drawn map in the area panel. Off where the page already shows one right below (home). */
+  areaMap?: boolean;
 };
 
 const MAX_RESULTS = 5;
-/** PRD: a rental is at most 30 days. */
-const MAX_DAYS = 30;
 
 const MotionLink = motion.create(Link);
 
@@ -64,7 +65,7 @@ const row: Variants = { hidden: { opacity: 0, y: 6 }, shown: { opacity: 1, y: 0 
  * the same calendar as the item page.
  * It is still a GET form to /search, so it works before JavaScript loads.
  */
-export function HeroSearch({ suggestions, categories, areas, city, example, initial }: Props) {
+export function HeroSearch({ suggestions, categories, areas, city, example, initial, areaMap = true }: Props) {
   const id = useId();
   const listId = `${id}-list`;
   const router = useRouter();
@@ -473,13 +474,15 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
             </button>
             <p className="mt-1 border-t border-rule px-3 pt-3 pb-2 text-xs font-semibold text-ink-soft">Areas of {city}</p>
             {/* The same areas on a drawn map; the list below stays for "Anywhere" and screen readers. */}
-            <AreaMap
-              areas={areas}
-              selected={area}
-              nearYou={nearYou}
-              onSelect={(name) => chooseArea(name)}
-              className="mx-1 mb-2 aspect-[4/3]"
-            />
+            {areaMap && (
+              <AreaMap
+                areas={areas}
+                selected={area}
+                nearYou={nearYou}
+                onSelect={(name) => chooseArea(name)}
+                className="mx-1 mb-2 aspect-[4/3]"
+              />
+            )}
             <motion.ul variants={list} initial="hidden" animate="shown" className="max-h-56 overflow-y-auto">
               {[{ name: null, count: suggestions.length }, ...areas].map((a) => {
                 const selected = area === a.name;
@@ -527,7 +530,7 @@ export function HeroSearch({ suggestions, categories, areas, city, example, init
               onChange={handleRangeChange}
               unavailable={[]}
               minDays={1}
-              maxDays={MAX_DAYS}
+              maxDays={MAX_RENTAL_DAYS}
             />
             <div className="mt-3 flex justify-end">
               <Button
@@ -570,7 +573,9 @@ function locateNote(status: LocateStatus, nearYou: string | null, city: string) 
     case "outside":
       return `You seem to be outside ${city}. GearLoop is only in ${city} for now, so pick an area below.`;
     case "unavailable":
-      return "We couldn't find your location. Pick an area below.";
+      // The site has permission but the device couldn't work out a position (macOS: kCLErrorLocationUnknown).
+      // Phones need location (GPS) on; computers find themselves from nearby Wi-Fi networks.
+      return "Your device couldn't work out where you are. Check that location and Wi-Fi are on, or pick an area below.";
     default:
       return "Picks your nearest area. Only the area name is kept on this device.";
   }

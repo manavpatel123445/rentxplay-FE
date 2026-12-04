@@ -14,7 +14,7 @@ import { formatINR, formatShortDate } from "@/lib/format";
 import { listAreas, listItems, searchItems } from "@/lib/data/items";
 import { CATEGORY_SEARCH_NAME, clampDescription } from "@/lib/seo";
 import { CITY, categories, categoryPath, type SearchFilters } from "@/lib/catalogue";
-import { rentalDays } from "@/lib/pricing";
+import { BOOKING_HORIZON_DAYS, rentalDays } from "@/lib/pricing";
 
 /**
  * Category and area pages ("Rent drones in Satellite, Ahmedabad") are landing pages worth indexing.
@@ -63,8 +63,6 @@ const sorts = [
 ] as const;
 
 const priceCaps = [500, 800, 1200];
-/** How far ahead a rental can be searched (about 6 months). */
-const BOOKING_HORIZON_DAYS = 180;
 
 function one(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
