@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
+import { ActiveSessions } from "@/components/account/active-sessions";
 import { YourArea } from "@/components/account/your-area";
 import { GoogleButton } from "@/components/auth/google-button";
 import { LogOutForm } from "@/components/auth/log-out-form";
@@ -14,6 +15,7 @@ import { ArrowIcon } from "@/components/ui/icons";
 import { GOOGLE_OFF_COOKIE } from "@/lib/auth/cookies";
 import { googleErrorMessage } from "@/lib/auth/google-errors";
 import { getSessionState, type SessionUser } from "@/lib/auth/session";
+import { listSessions } from "@/lib/auth/sessions";
 import { cn } from "@/lib/cn";
 import { formatINR } from "@/lib/format";
 
@@ -45,6 +47,7 @@ async function AccountContent({ searchParams }: { searchParams: PageProps<"/acco
   }
   if (session.status === "out") redirect("/login?next=/account");
   const user = session.user;
+  const { sessions, error: sessionsError } = await listSessions();
 
   return (
     <>
@@ -69,16 +72,29 @@ async function AccountContent({ searchParams }: { searchParams: PageProps<"/acco
             </p>
           </Panel>
 
-          <Panel title="Lending">
+          <Panel title="Lending" action={{ href: "/lend", label: "Your listings" }}>
             <p className="text-sm text-ink-soft">
-              You haven&apos;t listed anything. Listing opens in the next update; get your photos ready with the guide.
+              List cameras, consoles, drones or other gadgets you own, upload photos, and manage blocked dates.
             </p>
-            <div className="mt-3">
-              <ArrowLink href="/lend">Read the photo guide</ArrowLink>
+            <div className="mt-3 flex flex-wrap gap-4">
+              <ArrowLink href="/lend/new">List an item</ArrowLink>
+              <ArrowLink href="/lend">Photo guide and listings</ArrowLink>
             </div>
           </Panel>
 
+          {user.role === "admin" && (
+            <Panel title="Moderation" action={{ href: "/admin", label: "Open queue" }}>
+              <p className="text-sm text-ink-soft">
+                Review new and updated listings, approve or reject submissions, and manage blocked accounts.
+              </p>
+            </Panel>
+          )}
+
           <GoogleConnection user={user} error={params.error} off={Boolean(jar.get(GOOGLE_OFF_COOKIE))} />
+
+          <Panel title="Signed-in devices">
+            <ActiveSessions sessions={sessions} loadError={sessionsError} />
+          </Panel>
 
           <Panel title="Your area">
             <YourArea />

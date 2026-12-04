@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
 import { ItemImage } from "@/components/items/item-image";
+import { OwnerListings } from "@/components/lend/owner-listings";
 import { ButtonLink } from "@/components/ui/button";
+import { getSessionState } from "@/lib/auth/session";
 import { getItem } from "@/lib/data/items";
+import { listMyItems } from "@/lib/lend/items";
 import { PHOTO_AVOID, PHOTO_COUNT, PHOTO_RULES, PHOTO_SHOTS } from "@/lib/photo-guide";
 
 export const metadata: Metadata = {
@@ -13,26 +18,38 @@ export const metadata: Metadata = {
 };
 
 /**
- * Lend tab. Listing (S13) isn't built yet, so for now this gets owners ready: the photo guide,
- * with an example shot laid out the way the guide asks.
+ * Lend tab: streams the logged-in owner's listings (S14) and keeps the photo guide below so
+ * guests and crawlers see how listing works.
  */
-export default async function LendPage() {
+export default async function LendPage(props: PageProps<"/lend">) {
   const example = await getItem("sony-a7-iii-kit");
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-10 md:py-16">
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-x-16 lg:gap-y-10">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="type-condensed text-5xl leading-display font-extrabold md:text-6xl">List your gear</h1>
-          <p className="mt-4 max-w-xl text-lg text-ink-soft">
-            Listing opens in the next update. Get your photos ready now: renters decide from them, and they need to
-            trust the photo shows your item as it really is.
+          <h1 className="type-condensed text-5xl leading-display font-extrabold md:text-6xl">Lend your gear</h1>
+          <p className="mt-3 max-w-2xl text-lg text-ink-soft">
+            List cameras, consoles, drones or laptops you own. Every listing is checked before going live, and a
+            refundable deposit protects each rental.
           </p>
         </div>
+        <ButtonLink href="/lend/new" size="lg">
+          List a new item
+        </ButtonLink>
+      </div>
 
+      <Suspense
+        fallback={
+          <div aria-busy="true" aria-label="Loading your listings" className="mt-8 h-36 animate-pulse rounded-card bg-plate" />
+        }
+      >
+        <OwnerSection searchParams={props.searchParams} />
+      </Suspense>
+
+      <div className="mt-14 grid gap-10 border-t border-rule pt-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-x-16 lg:gap-y-10">
         {example && (
           <figure className="lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
-            {/* An overhead shot on manila, with the item's code on a slip in the frame. */}
             <div className="relative rounded-card border border-rule bg-paper p-4">
               <ItemImage item={example} className="aspect-[4/3] w-full rounded-card" />
               <div
@@ -51,7 +68,7 @@ export default async function LendPage() {
         )}
 
         <div className="lg:col-start-1">
-          <h2 className="type-semi lg:mt-2 text-3xl font-extrabold">How to photograph your item</h2>
+          <h2 className="type-semi text-3xl font-extrabold">How to photograph your item</h2>
           <ol className="mt-6 max-w-xl">
             {PHOTO_RULES.map((rule, index) => (
               <li key={rule.title} className="flex gap-4 border-t border-rule py-5">
@@ -99,8 +116,72 @@ export default async function LendPage() {
             See how others list
           </ButtonLink>
         </div>
-
       </div>
     </div>
+  );
+}
+
+async function OwnerSection({ searchParams }: { searchParams: PageProps<"/lend">["searchParams"] }) {
+  const [session, params] = await Promise.all([getSessionState(), searchParams]);
+  if (session.status === "out") {
+    return (
+      <section aria-label="Start lending" className="mt-8 rounded-card border border-rule bg-card p-6">
+        <p className="font-semibold">Ready to list an item?</p>
+        <p className="mt-1 text-sm text-ink-soft">Log in or create an account to upload photos and manage your listings.</p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <ButtonLink href="/login?next=/lend/new" size="sm">
+            Log in to list
+          </ButtonLink>
+          <ButtonLink href="/signup?next=/lend/new" variant="secondary" size="sm">
+            Create account
+          </ButtonLink>
+        </div>
+      </section>
+    );
+  }
+  if (session.status === "unknown") {
+    return (
+      <p role="alert" className="mt-8 rounded-card bg-booked-wash px-4 py-3 text-sm font-medium text-booked-ink">
+        We couldn&apos;t load your listings just now. Wait a moment, then reload the page.
+      </p>
+    );
+  }
+
+  const user = session.user;
+  const { items, error } = await listMyItems();
+  const created = params.created === "1";
+  const saved = params.saved === "1";
+
+  return (
+    <section aria-labelledby="your-listings" className="mt-8 space-y-4">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id="your-listings" className="type-semi text-2xl font-extrabold">
+          Your listings
+        </h2>
+        <span className="font-mono text-xs text-ink-soft">{items.length} listed</span>
+      </div>
+
+      {!user.emailVerified && (
+        <p className="rounded-card border border-tag bg-tag-wash px-4 py-3 text-sm">
+          Verify your email on{" "}
+          <Link href="/account" className="font-semibold text-action underline">
+            your account page
+          </Link>{" "}
+          before publishing a listing.
+        </p>
+      )}
+      {created && (
+        <p role="status" className="rounded-card bg-ok-wash px-4 py-3 text-sm font-medium text-ok-ink">
+          Listing submitted for review. We&apos;ll email you once it goes live.
+        </p>
+      )}
+      {saved && (
+        <p role="status" className="rounded-card bg-ok-wash px-4 py-3 text-sm font-medium text-ok-ink">
+          Listing updated.
+        </p>
+      )}
+
+      <OwnerListings items={items} loadError={error} />
+    </section>
   );
 }

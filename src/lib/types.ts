@@ -36,6 +36,8 @@ export type Item = {
   title: string;
   /** The cover photo from the API, or null; see itemPhoto() in src/lib/item-photo.ts. */
   photoUrl: string | null;
+  /** All photo URLs in display order (cover first). */
+  photos: string[];
   category: CategorySlug;
   description: string;
   inTheBox: string[];

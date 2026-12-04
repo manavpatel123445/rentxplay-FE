@@ -19,19 +19,35 @@ const DEV_API_URL = "http://localhost:4000/api/v1";
 
 function apiUrl(): string {
   const value = process.env.API_URL;
-  if (value) return value.replace(/\/+$/, "");
+  if (value) {
+    let url: URL;
+    try {
+      url = new URL(value);
+    } catch {
+      throw new Error(`API_URL must be an absolute URL (got "${value}").`);
+    }
+    if (url.username || url.password || (url.protocol !== "https:" && url.protocol !== "http:")) {
+      throw new Error("API_URL must be an http(s) URL without embedded credentials.");
+    }
+    return value.replace(/\/+$/, "");
+  }
   if (process.env.NODE_ENV === "production") throw new Error("API_URL must be set, e.g. https://api.rentxplay.in/api/v1.");
   return DEV_API_URL;
 }
 
+const PUBLIC_SECRETS = new Set(["ci-only-secret-not-used-anywhere-else-0123456789"]);
 let warnedNoProxySecret = false;
 function proxySecret(): string | undefined {
   const value = process.env.WEB_PROXY_SECRET;
-  if (value && value.length >= 32) return value;
+  const strong =
+    value !== undefined &&
+    value.length >= 32 &&
+    (process.env.NODE_ENV !== "production" || (new Set(value).size >= 16 && !PUBLIC_SECRETS.has(value)));
+  if (strong) return value;
   if (!warnedNoProxySecret) {
     warnedNoProxySecret = true;
     console.error(
-      "WEB_PROXY_SECRET is missing or shorter than 32 characters: the API will rate-limit every visitor as this server's IP, and will refuse Google sign-in without a nonce check.",
+      "WEB_PROXY_SECRET is missing, weak or shorter than 32 characters: the API will rate-limit every visitor as this server's IP, and will refuse Google sign-in without a nonce check.",
     );
   }
   return undefined;
@@ -62,7 +78,8 @@ export const isApiError = (error: unknown, code?: string): error is ApiError =>
  * - CLIENT_IP_HEADER: a header only the platform sets (e.g. cf-connecting-ip, x-vercel-forwarded-for), or
  * - the entry TRUSTED_PROXY_COUNT places from the right of x-forwarded-for (default 1: the address
  *   our closest proxy saw; 2 with e.g. Cloudflare in front of Render). Next.js sets the header to the
- *   socket address when there is no proxy, as in local dev.
+ *   socket address when there is no proxy, as in local dev. With fewer entries than that, no IP
+ *   is sent (x-real-ip only counts when CLIENT_IP_HEADER names it).
  * Only valid IPs are sent; anything else is dropped.
  */
 export function visitorIp(source: Pick<Headers, "get">): string | undefined {
@@ -73,7 +90,9 @@ export function visitorIp(source: Pick<Headers, "get">): string | undefined {
   } else {
     const hops = (source.get("x-forwarded-for") ?? "").split(",").map((hop) => hop.trim()).filter(Boolean);
     const count = Math.max(1, Math.floor(Number(process.env.TRUSTED_PROXY_COUNT)) || 1);
-    candidate = hops.length ? hops[Math.max(0, hops.length - count)] : source.get("x-real-ip")?.trim();
+    // Fewer hops than trusted proxies: the request skipped one of them, so no entry (and no
+    // x-real-ip, which the visitor could write) can be trusted. Send no IP rather than theirs.
+    candidate = hops.length >= count ? hops[hops.length - count] : undefined;
   }
   return candidate && isIP(candidate) !== 0 ? candidate : undefined;
 }

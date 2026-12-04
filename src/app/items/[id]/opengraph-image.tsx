@@ -16,6 +16,20 @@ export const contentType = "image/png";
 /** next/og draws without our stylesheet, so the colours come from the hex copy of the tokens. */
 const TOKENS = TOKEN_HEX;
 
+/**
+ * next/og downloads the picture on this server, so only photos from MEDIA_ORIGIN (the media CDN)
+ * are fetched: any other address could point the server at an internal host. Unset: no photo.
+ */
+function shareablePhoto(url: string | null): string | null {
+  const origin = process.env.MEDIA_ORIGIN?.trim();
+  if (!url || !origin) return null;
+  try {
+    return new URL(url).origin === new URL(origin).origin ? url : null;
+  } catch {
+    return null;
+  }
+}
+
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const item = await getItem(id);
@@ -32,10 +46,10 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   }
 
   // The demo illustration when there is one (only a known item's slug reaches the file system),
-  // else the API's cover photo, else no picture.
+  // else the API's cover photo when it is on the media CDN, else no picture.
   const picture = await readFile(join(process.cwd(), "public", "items", `${item.id}.svg`)).then(
     (svg) => `data:image/svg+xml;base64,${svg.toString("base64")}`,
-    () => item.photoUrl,
+    () => shareablePhoto(item.photoUrl),
   );
 
   return new ImageResponse(

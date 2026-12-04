@@ -1,8 +1,9 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { unstable_rethrow } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import { ApiError, api, authedApi, isApiError } from "@/lib/api/client";
+import { safeNext } from "./validate";
 import {
   LINK_EMAIL_COOKIE,
   METHOD_COOKIE,
@@ -23,11 +24,14 @@ import {
  * renders), and in Server Actions through `authedApi()`.
  */
 
+export type UserRole = "user" | "admin";
+
 export type SessionUser = {
   id: string;
   /** The person's name, or a friendly stand-in from their email until they add one. */
   name: string;
   email: string;
+  role: UserRole;
   phone?: string;
   emailVerified: boolean;
   phoneVerified: boolean;
@@ -59,6 +63,7 @@ export function parseUser(data: unknown): Omit<SessionUser, "signedInWith"> {
       id: data.id,
       name: name.slice(0, 60),
       email: data.email.slice(0, 254),
+      role: "role" in data && data.role === "admin" ? "admin" : "user",
       phone,
       emailVerified: "emailVerified" in data && data.emailVerified === true,
       phoneVerified: "phoneVerified" in data && data.phoneVerified === true,
@@ -100,6 +105,23 @@ export const getSessionState = cache(async (): Promise<SessionState> => {
 export async function getSession(): Promise<SessionUser | null> {
   const state = await getSessionState();
   return state.status === "in" ? state.user : null;
+}
+
+/** Server-side guard for pages/actions that require an active session. */
+export async function requireSession(nextPath: string): Promise<SessionUser> {
+  const state = await getSessionState();
+  if (state.status === "out") redirect(`/login?next=${encodeURIComponent(safeNext(nextPath))}`);
+  if (state.status === "unknown") {
+    throw new ApiError(503, "SESSION_UNAVAILABLE", "We couldn't verify your session just now. Try again in a moment.");
+  }
+  return state.user;
+}
+
+/** Server-side guard for admin routes/actions. Redirects non-admins away; backend still enforces admin role. */
+export async function requireAdminSession(nextPath = "/admin"): Promise<SessionUser> {
+  const user = await requireSession(nextPath);
+  if (user.role !== "admin") redirect("/");
+  return user;
 }
 
 /**

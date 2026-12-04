@@ -12,29 +12,53 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
  * "Continue with Google" is a plain link to /auth/google/start, which redirects the whole page to
  * Google and back (OAuth code flow with PKCE): no Google script, frame or fetch, so nothing to allow.
  */
-// No default-src either: it is the fallback for script-src and would block Next.js's inline scripts.
-const contentSecurityPolicy = [
-  "base-uri 'self'",
-  // Fetches, Server Actions and the dev hot-reload socket go to GearLoop itself; the browser never
-  // calls the API or Google.
-  "connect-src 'self'",
-  "frame-src 'none'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  "object-src 'none'",
-].join("; ");
+function uploadOrigins(): string[] {
+  const raw = process.env.UPLOAD_ORIGIN ?? "";
+  return raw
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .flatMap((entry) => {
+      try {
+        const url = new URL(entry);
+        return url.protocol === "https:" || url.protocol === "http:" ? [url.origin] : [];
+      } catch {
+        return [];
+      }
+    });
+}
 
-const securityHeaders = [
-  { key: "Content-Security-Policy", value: contentSecurityPolicy },
-  // Stops other sites from framing GearLoop (clickjacking); older browsers read this one.
-  { key: "X-Frame-Options", value: "DENY" },
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // Location stays available to GearLoop itself for nearby search (PRD FR-12).
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=(self)" },
-  // Browsers ignore this over plain http, so it is safe in local dev.
-  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
-];
+// No default-src either: it is the fallback for script-src and would block Next.js's inline scripts.
+function contentSecurityPolicy(isDev: boolean) {
+  // Fetches, Server Actions and the dev hot-reload socket go to GearLoop itself; direct item
+  // photo uploads may also go to Cloudinary (or a configured S3/R2 upload origin).
+  const connectSources = ["'self'", "https://api.cloudinary.com", ...uploadOrigins()];
+  return [
+    "base-uri 'self'",
+    `connect-src ${connectSources.join(" ")}`,
+    // Item photos come from this site (/items/*) or the configured media CDN; block inline/unsafe schemes.
+    `img-src 'self' data: blob: ${isDev ? "http: " : ""}https:`,
+    "font-src 'self'",
+    "frame-src 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+  ].join("; ");
+}
+
+function buildSecurityHeaders(isDev: boolean) {
+  return [
+    { key: "Content-Security-Policy", value: contentSecurityPolicy(isDev) },
+    // Stops other sites from framing GearLoop (clickjacking); older browsers read this one.
+    { key: "X-Frame-Options", value: "DENY" },
+    { key: "X-Content-Type-Options", value: "nosniff" },
+    { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+    // Location stays available to GearLoop itself for nearby search (PRD FR-12).
+    { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=(self)" },
+    // Browsers ignore this over plain http, so it is safe in local dev.
+    { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  ];
+}
 
 /**
  * Cloudflare quick tunnels (`cloudflared tunnel --url http://localhost:3000`) for sharing the dev
@@ -46,42 +70,51 @@ const securityHeaders = [
  */
 const DEV_TUNNEL_HOSTS = process.env.DEV_TUNNEL_HOST ? [process.env.DEV_TUNNEL_HOST] : [];
 
-const baseConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
-  // Don't advertise the framework in an X-Powered-By header.
-  poweredByHeader: false,
-  async headers() {
-    return [
-      { source: "/:path*", headers: securityHeaders },
-      // Emailed links carry a one-time token in the address: never send it on in a Referer, not even to
-      // our own pages. Later entries win for the same header. The pages also set <meta name="referrer">.
-      ...["/reset-password", "/verify-email"].map((source) => ({
-        source,
-        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
-      })),
-    ];
-  },
-  // The API's demo listings keep their photos under "demo/items/<slug>.svg", served from this site
-  // (MEDIA_BASE_URL defaults to it); the files live in /public/items.
-  async rewrites() {
-    return [{ source: "/demo/items/:file", destination: "/items/:file" }];
-  },
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
+function makeConfig(isDev: boolean): NextConfig {
+  const securityHeaders = buildSecurityHeaders(isDev);
+  const config: NextConfig = {
+    cacheComponents: true,
+    partialPrefetching: true,
+    // Don't advertise the framework in an X-Powered-By header.
+    poweredByHeader: false,
+    async headers() {
+      return [
+        { source: "/:path*", headers: securityHeaders },
+        // Emailed links and OAuth callbacks carry one-time codes/tokens in the address: never send
+        // them on in a Referer.
+        ...["/reset-password", "/verify-email", "/auth/:path*"].map((source) => ({
+          source,
+          headers: [
+            { key: "Referrer-Policy", value: "no-referrer" },
+          ],
+        })),
+        // No Cache-Control here: Next.js overwrites it for pages in production. Private pages read
+        // cookies, so they render per request and Next.js marks them uncacheable itself; the
+        // /auth Route Handlers send no-store with their redirects.
+      ];
+    },
+    // The API's demo listings keep their photos under "demo/items/<slug>.svg", served from this site
+    // (MEDIA_BASE_URL defaults to it); the files live in /public/items.
+    async rewrites() {
+      return [{ source: "/demo/items/:file", destination: "/items/:file" }];
+    },
+    turbopack: {
+      rules: {
+        "*.css": {
+          loaders: ["@tailwindcss/turbopack"],
+          as: "*.css",
+        },
       },
     },
-  },
-};
-
-export default function nextConfig(phase: string): NextConfig {
-  if (phase !== PHASE_DEVELOPMENT_SERVER) return baseConfig;
+  };
+  if (!isDev) return config;
   return {
-    ...baseConfig,
+    ...config,
     allowedDevOrigins: DEV_TUNNEL_HOSTS,
     experimental: { serverActions: { allowedOrigins: DEV_TUNNEL_HOSTS } },
   };
+}
+
+export default function nextConfig(phase: string): NextConfig {
+  return makeConfig(phase === PHASE_DEVELOPMENT_SERVER);
 }

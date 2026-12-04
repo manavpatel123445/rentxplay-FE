@@ -5,7 +5,7 @@ import { ItemDistance } from "@/components/location/item-distance";
 import { Suspense } from "react";
 import { BookingPanel } from "@/components/items/booking-panel";
 import { ItemDatesProvider } from "@/components/items/item-dates-context";
-import { ItemImage } from "@/components/items/item-image";
+import { ItemGallery } from "@/components/items/item-gallery";
 import { PricingTiers } from "@/components/items/pricing-tiers";
 import { ReviewTag } from "@/components/items/review-tag";
 import { RenterQuestions } from "@/components/items/renter-questions";
@@ -101,7 +101,7 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
       <ItemDatesProvider>
         <div className="mt-4 grid gap-8 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0">
-          <ItemImage item={item} eager className="aspect-[4/3] w-full rounded-card" />
+          <ItemGallery item={item} eager />
 
           <div className="mt-6 flex flex-wrap items-center gap-2">
             {item.popular && <Badge tone="popular">Popular</Badge>}

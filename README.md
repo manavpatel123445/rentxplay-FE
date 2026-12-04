@@ -32,6 +32,8 @@ httpOnly session cookies, never a token.
 | `WEB_PROXY_SECRET` | server | Same value as the API's `WEB_PROXY_SECRET` (32+ random characters). Lets the API rate-limit each visitor by their own IP, and makes it require the Google nonce. |
 | `CLIENT_IP_HEADER` / `TRUSTED_PROXY_COUNT` | server | Where the visitor's IP comes from: a header only the platform sets (e.g. `cf-connecting-ip`), or the Nth entry from the right of `x-forwarded-for` (default 1). Set to match your hosting, or visitors can pick their own rate-limit IP. |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | browser | Web OAuth client id for "Continue with Google" (public). Leave empty to hide the button. |
+| `UPLOAD_ORIGIN` | server | Origins browsers upload listing photos to (comma-separated). Cloudinary is always allowed; **required** for S3/R2 pre-signed uploads, or the Content-Security-Policy blocks them. |
+| `MEDIA_ORIGIN` | server | Origin listing photos are served from (e.g. `https://res.cloudinary.com`). Photos from any other https host still show on pages, but share cards only fetch photos from this origin. |
 | `SITE_URL` | server | The site's public origin. Also builds Google's redirect URI, `<SITE_URL>/auth/google/callback`; local dev uses `http://localhost:3000`. |
 
 To run against a local API: in `GearLoop-BE`, set `WEB_PROXY_SECRET`, `GOOGLE_CLIENT_IDS` and `GOOGLE_CLIENT_SECRET` in its

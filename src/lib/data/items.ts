@@ -4,6 +4,7 @@ import { ApiError, api, isApiError } from "@/lib/api/client";
 import { isCategorySlug, type SearchFilters } from "@/lib/catalogue";
 import { addDays, todayInIndiaISO } from "@/lib/dates";
 import { AREA_CENTRES, CITY_CENTRE, areaDistanceKm, distanceKm } from "@/lib/geo";
+import { localDemoIllustration } from "@/lib/item-photo";
 import type { Item, Review } from "@/lib/types";
 
 /**
@@ -95,6 +96,34 @@ function parseRanges(data: unknown): Item["unavailable"] {
   });
 }
 
+/**
+ * Validates external item photo URLs before rendering them in <img> or fetching them server-side
+ * in opengraph-image.tsx. Production accepts only https:// (plus optional MEDIA_ORIGIN allowlist).
+ */
+export function safeMediaUrl(raw: string | null): string | null {
+  if (!raw) return null;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.username || url.password) return null;
+  const demo = localDemoIllustration(url.pathname);
+  if (demo) return demo;
+  const allowHttp = process.env.NODE_ENV !== "production";
+  if (url.protocol !== "https:" && !(allowHttp && url.protocol === "http:")) return null;
+  const mediaOrigin = process.env.MEDIA_ORIGIN?.trim();
+  if (mediaOrigin) {
+    try {
+      if (url.origin !== new URL(mediaOrigin).origin) return null;
+    } catch {
+      return null;
+    }
+  }
+  return url.toString();
+}
+
 /** GET /items/:slug plus its booked days, as the site's Item. Null for a category the site doesn't show. */
 function parseItem(data: unknown, unavailable: Item["unavailable"]): Item | null {
   if (!isObject(data)) throw badResponse("item");
@@ -118,11 +147,18 @@ function parseItem(data: unknown, unavailable: Item["unavailable"]): Item | null
     return null;
   }
   const deliveryFee = num(data, "deliveryFeePaise");
-  const cover = str(data, "coverPhotoUrl");
+  const photoUrl = safeMediaUrl(str(data, "coverPhotoUrl"));
+  const parsedPhotos = Array.isArray(data.photos)
+    ? data.photos.flatMap((entry) => {
+        const url = isObject(entry) ? safeMediaUrl(str(entry, "url")) : null;
+        return url ? [url] : [];
+      })
+    : [];
+  const photos = parsedPhotos.length > 0 ? parsedPhotos : photoUrl ? [photoUrl] : [];
   return {
     id: slug,
-    // Only http(s) URLs: it ends up in <img src>.
-    photoUrl: cover && /^https?:\/\//.test(cover) ? cover : null,
+    photoUrl,
+    photos,
     code: tagCode(uuid),
     title,
     category,
