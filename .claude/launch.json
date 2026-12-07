@@ -18,6 +18,24 @@
         "SESSION_SECRET=$(openssl rand -base64 32) exec npx next start -p 3001"
       ],
       "port": 3001
+    },
+    {
+      "name": "gearloop-api",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../GearLoop-BE && exec npm run dev"
+      ],
+      "port": 4000
+    },
+    {
+      "name": "gearloop-admin",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../GearLoop-Admin && exec npm run dev"
+      ],
+      "port": 3002
     }
   ]
 }

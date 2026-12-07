@@ -16,7 +16,8 @@ import {
   type ListingPayload,
   type OwnerItem,
 } from "@/lib/lend/types";
-import { MAX_RENTAL_DAYS, tierSavingPercent } from "@/lib/pricing";
+import { formatINR } from "@/lib/format";
+import { MAX_RENTAL_DAYS, tierSavingPercent, type RateGuide } from "@/lib/pricing";
 import { PhotoUploader, initialSlots, type PhotoSlot } from "./photo-uploader";
 
 const AREAS = Object.keys(AREA_CENTRES);
@@ -55,9 +56,12 @@ function parseWholeRupees(raw: string): number | null {
 export function ListingForm({
   groups,
   initial,
+  rateGuides = {},
 }: {
   groups: ApiCategoryGroup[];
   initial?: OwnerItem;
+  /** What owners charge per category slug on live listings, for the price suggestion. */
+  rateGuides?: Record<string, RateGuide>;
 }) {
   const id = useId();
   const router = useRouter();
@@ -93,6 +97,7 @@ export function ListingForm({
   const [result, setResult] = useState<ListingFormResult>({});
 
   const selectedCategory = findCategory(groups, categoryId);
+  const guide = selectedCategory ? rateGuides[selectedCategory.slug] : undefined;
   const oneNum = Number(oneDay);
   const threeNum = Number(threePlus);
   const sevenNum = Number(sevenPlus);
@@ -443,6 +448,19 @@ export function ListingForm({
           />
         </div>
 
+        {guide && selectedCategory && (
+          <RateSuggestion
+            guide={guide}
+            name={selectedCategory.name}
+            oneDay={Number(oneDay)}
+            onUse={() => {
+              setOneDay(String(guide.oneDay.typical));
+              setThreePlus(String(guide.threePlus.typical));
+              setSevenPlus(String(guide.sevenPlus.typical));
+            }}
+          />
+        )}
+
         <div className="grid gap-4 sm:grid-cols-3">
           <TextField
             id={`${id}-deposit`}
@@ -586,5 +604,38 @@ export function ListingForm({
         </ButtonLink>
       </div>
     </form>
+  );
+}
+
+/**
+ * What other owners charge in this category, so a new owner doesn't price far too high or too low.
+ * `oneDay` is the owner's own 1-day rate as typed (NaN or 0 when empty).
+ */
+function RateSuggestion({ guide, name, oneDay, onUse }: { guide: RateGuide; name: string; oneDay: number; onUse: () => void }) {
+  const { low, typical, high } = guide.oneDay;
+  const spread = low === high ? formatINR(low) : `${formatINR(low)} to ${formatINR(high)}`;
+  const typed = Number.isFinite(oneDay) && oneDay > 0;
+  const compare = !typed
+    ? null
+    : oneDay > high
+      ? `Your 1-day rate is above every ${name.toLowerCase()} listing. Renters may pick a cheaper one.`
+      : oneDay < low
+        ? `Your 1-day rate is below every ${name.toLowerCase()} listing. You could charge more.`
+        : null;
+  return (
+    <div className="rounded-card border border-rule bg-paper p-4 text-sm" aria-live="polite">
+      <p>
+        <span className="font-semibold">{name} on GearLoop:</span>{" "}
+        <span className="text-ink-soft">
+          {spread} for a day, most at {formatINR(typical)}. Typical for 3+ days: {formatINR(guide.threePlus.typical)} a
+          day; 7+ days: {formatINR(guide.sevenPlus.typical)} a day. From {guide.count}{" "}
+          {guide.count === 1 ? "listing" : "listings"}.
+        </span>
+      </p>
+      {compare && <p className="mt-2 font-medium text-booked-ink">{compare}</p>}
+      <Button type="button" variant="secondary" size="sm" onClick={onUse} className="mt-3">
+        Use typical rates
+      </Button>
+    </div>
   );
 }

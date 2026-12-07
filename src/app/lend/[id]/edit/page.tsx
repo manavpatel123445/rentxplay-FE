@@ -6,6 +6,8 @@ import { ItemBlocksPanel } from "@/components/lend/item-blocks-panel";
 import { ListingForm } from "@/components/lend/listing-form";
 import { requireSession } from "@/lib/auth/session";
 import { listCategoryGroups } from "@/lib/data/categories";
+import { listItems } from "@/lib/data/items";
+import { rateGuides } from "@/lib/pricing";
 import { getMyItem, listItemBlocks } from "@/lib/lend/items";
 
 export const metadata: Metadata = {
@@ -41,7 +43,7 @@ export default function EditListingPage(props: PageProps<"/lend/[id]/edit">) {
 async function EditListingContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await requireSession(`/lend/${id}/edit`);
-  const [{ item, error }, groups] = await Promise.all([getMyItem(id), listCategoryGroups()]);
+  const [{ item, error }, groups, live] = await Promise.all([getMyItem(id), listCategoryGroups(), listItems()]);
   if (error) {
     return (
       <p role="alert" className="rounded-card bg-booked-wash px-4 py-3 text-sm font-medium text-booked-ink">
@@ -54,7 +56,8 @@ async function EditListingContent({ params }: { params: Promise<{ id: string }> 
 
   return (
     <>
-      <ListingForm groups={groups} initial={item} />
+      {/* Compared with other owners' listings, not this one. */}
+      <ListingForm groups={groups} initial={item} rateGuides={rateGuides(live.filter((other) => other.id !== item.slug))} />
       <ItemBlocksPanel itemId={item.id} slug={item.slug} blocks={blocks} loadError={blocksError} />
     </>
   );

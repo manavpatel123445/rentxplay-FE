@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ItemImage } from "@/components/items/item-image";
+import { EarningsCalculator, type EarningsCategory } from "@/components/lend/earnings-calculator";
 import { OwnerListings } from "@/components/lend/owner-listings";
 import { ButtonLink } from "@/components/ui/button";
 import { getSessionState } from "@/lib/auth/session";
-import { getItem } from "@/lib/data/items";
+import { categories } from "@/lib/catalogue";
+import { getItem, listItems } from "@/lib/data/items";
+import { rateGuides } from "@/lib/pricing";
 import { listMyItems } from "@/lib/lend/items";
 import { PHOTO_AVOID, PHOTO_COUNT, PHOTO_RULES, PHOTO_SHOTS } from "@/lib/photo-guide";
 
@@ -22,7 +25,12 @@ export const metadata: Metadata = {
  * guests and crawlers see how listing works.
  */
 export default async function LendPage(props: PageProps<"/lend">) {
-  const example = await getItem("sony-a7-iii-kit");
+  const [example, items] = await Promise.all([getItem("sony-a7-iii-kit"), listItems()]);
+  // Only categories with live listings: the estimate is always from real rates.
+  const guides = rateGuides(items);
+  const earningsCategories: EarningsCategory[] = categories.flatMap((c) =>
+    guides[c.slug] ? [{ slug: c.slug, name: c.name, guide: guides[c.slug] }] : [],
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-10 md:py-16">
@@ -46,6 +54,8 @@ export default async function LendPage(props: PageProps<"/lend">) {
       >
         <OwnerSection searchParams={props.searchParams} />
       </Suspense>
+
+      {earningsCategories.length > 0 && <EarningsCalculator categories={earningsCategories} />}
 
       <div className="mt-14 grid gap-10 border-t border-rule pt-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-x-16 lg:gap-y-10">
         {example && (

@@ -14,6 +14,9 @@ export const FULL_REFUND_HOURS = 48;
 export const HALF_REFUND_HOURS = 24;
 /** PRD deposit refund: within this many hours of the owner confirming the return's condition. */
 export const DEPOSIT_REFUND_HOURS = 24;
+/** PRD: the owner receives the rent minus this commission (the renter's service fee is separate). */
+export const OWNER_COMMISSION_RATE = 0.05;
+
 /** PRD: a rental is at most this many days long. */
 export const MAX_RENTAL_DAYS = 30;
 /** Bookings open this many days ahead (about 6 months). */
@@ -137,4 +140,35 @@ export function nextFreeDate(item: Pick<Item, "unavailable">, today: string) {
     if (!blocking) return day;
     day = addDays(blocking.to, 1);
   }
+}
+
+/** What the owner keeps from `rent` after GearLoop's commission. */
+export function ownerEarnings(rent: number) {
+  return Math.round(rent * (1 - OWNER_COMMISSION_RATE));
+}
+
+export type RateRange = { low: number; typical: number; high: number };
+
+/** Lowest, median ("typical") and highest of some rates, or null for none. */
+export function rateRange(rates: number[]): RateRange | null {
+  if (rates.length === 0) return null;
+  const sorted = rates.toSorted((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const typical = sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+  return { low: sorted[0], typical, high: sorted[sorted.length - 1] };
+}
+
+/** What owners charge in one category: how many listings, and the range at each rate tier (rupees). */
+export type RateGuide = { count: number; oneDay: RateRange; threePlus: RateRange; sevenPlus: RateRange };
+
+/** Rate guides per category slug, from live listings. Categories with no listings are left out. */
+export function rateGuides(items: Pick<Item, "category" | "prices">[]): Record<string, RateGuide> {
+  const guides: Record<string, RateGuide> = {};
+  for (const [slug, inCategory] of Map.groupBy(items, (item) => item.category)) {
+    const oneDay = rateRange(inCategory.map((i) => i.prices.oneDay));
+    const threePlus = rateRange(inCategory.map((i) => i.prices.threePlus));
+    const sevenPlus = rateRange(inCategory.map((i) => i.prices.sevenPlus));
+    if (oneDay && threePlus && sevenPlus) guides[slug] = { count: inCategory.length, oneDay, threePlus, sevenPlus };
+  }
+  return guides;
 }

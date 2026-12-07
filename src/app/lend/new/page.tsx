@@ -5,6 +5,8 @@ import { ListingForm } from "@/components/lend/listing-form";
 import { ButtonLink } from "@/components/ui/button";
 import { requireSession } from "@/lib/auth/session";
 import { listCategoryGroups } from "@/lib/data/categories";
+import { listItems } from "@/lib/data/items";
+import { rateGuides } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "List an item",
@@ -36,7 +38,7 @@ export default function NewListingPage() {
 }
 
 async function NewListingContent() {
-  const [user, groups] = await Promise.all([requireSession("/lend/new"), listCategoryGroups()]);
+  const [user, groups, items] = await Promise.all([requireSession("/lend/new"), listCategoryGroups(), listItems()]);
   if (!user.emailVerified) {
     return (
       <div className="rounded-card border border-tag bg-tag-wash p-6">
@@ -51,5 +53,5 @@ async function NewListingContent() {
       </div>
     );
   }
-  return <ListingForm groups={groups} />;
+  return <ListingForm groups={groups} rateGuides={rateGuides(items)} />;
 }

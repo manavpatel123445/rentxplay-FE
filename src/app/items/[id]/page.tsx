@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ItemDistance } from "@/components/location/item-distance";
 import { Suspense } from "react";
+import { AlsoFree } from "@/components/items/also-free";
 import { BookingPanel } from "@/components/items/booking-panel";
 import { ItemDatesProvider } from "@/components/items/item-dates-context";
 import { ItemGallery } from "@/components/items/item-gallery";
@@ -25,6 +26,7 @@ import {
 } from "@/lib/pricing";
 import { getItem, listItems } from "@/lib/data/items";
 import { CITY, categoryName, categoryPath } from "@/lib/catalogue";
+import { areaDistanceKm } from "@/lib/geo";
 import { clampDescription } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -84,6 +86,7 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const item = await getItem(id);
   if (!item) notFound();
+  const alternatives = alternativesTo(item, await listItems());
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-24 md:pt-10 lg:pb-10">
@@ -249,6 +252,8 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </ItemDatesProvider>
 
+      <AlsoFree candidates={alternatives} categoryName={categoryName(item.category)} />
+
       {/* Phones and tablets: price and a jump to the calendar stay in reach. The tab bar is hidden here (TabBar). */}
       <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-rule bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
         <p>
@@ -330,4 +335,16 @@ function itemJsonLd(item: Item) {
       },
     ],
   };
+}
+
+/**
+ * Other listings to offer instead of `item`, best first: the same category, then the nearest areas.
+ * Capped so the client only receives what it might show once filtered by the renter's dates.
+ */
+function alternativesTo(item: Item, items: Item[]) {
+  const km = (other: Item) => areaDistanceKm(item.area, other.area) ?? Number.POSITIVE_INFINITY;
+  return items
+    .filter((other) => other.id !== item.id)
+    .toSorted((a, b) => Number(b.category === item.category) - Number(a.category === item.category) || km(a) - km(b))
+    .slice(0, 12);
 }
