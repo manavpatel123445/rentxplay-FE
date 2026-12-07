@@ -82,14 +82,6 @@ async function AccountContent({ searchParams }: { searchParams: PageProps<"/acco
             </div>
           </Panel>
 
-          {user.role === "admin" && (
-            <Panel title="Moderation" action={{ href: "/admin", label: "Open queue" }}>
-              <p className="text-sm text-ink-soft">
-                Review new and updated listings, approve or reject submissions, and manage blocked accounts.
-              </p>
-            </Panel>
-          )}
-
           <GoogleConnection user={user} error={params.error} off={Boolean(jar.get(GOOGLE_OFF_COOKIE))} />
 
           <Panel title="Signed-in devices">

@@ -16,7 +16,7 @@ import {
   type ListingPayload,
   type OwnerItem,
 } from "@/lib/lend/types";
-import { tierSavingPercent } from "@/lib/pricing";
+import { MAX_RENTAL_DAYS, tierSavingPercent } from "@/lib/pricing";
 import { PhotoUploader, initialSlots, type PhotoSlot } from "./photo-uploader";
 
 const AREAS = Object.keys(AREA_CENTRES);
@@ -45,6 +45,8 @@ function rupeesText(paise: number | null | undefined, fallback = ""): string {
 }
 
 function parseWholeRupees(raw: string): number | null {
+  // Blank is "not filled in", not ₹0 (Number("") is 0).
+  if (raw.trim() === "") return null;
   const n = Number(raw.trim());
   if (!Number.isFinite(n) || n < 0) return null;
   return Math.round(n * 100);
@@ -73,7 +75,7 @@ export function ListingForm({
   const [sevenPlus, setSevenPlus] = useState(rupeesText(initial?.pricesPaise.sevenPlus));
   const [deposit, setDeposit] = useState(rupeesText(initial?.depositPaise));
   const [minDays, setMinDays] = useState(String(initial?.minDays ?? 1));
-  const [maxDays, setMaxDays] = useState(String(initial?.maxDays ?? 30));
+  const [maxDays, setMaxDays] = useState(String(initial?.maxDays ?? MAX_RENTAL_DAYS));
 
   const [offersDelivery, setOffersDelivery] = useState(initial ? initial.deliveryFeePaise !== null : false);
   const [deliveryFee, setDeliveryFee] = useState(rupeesText(initial?.deliveryFeePaise, "100"));
@@ -154,8 +156,8 @@ export function ListingForm({
 
     const minD = Number(minDays);
     const maxD = Number(maxDays);
-    if (!Number.isInteger(minD) || minD < 1 || minD > 30) fields.minDays = "Enter 1 to 30 days.";
-    if (!Number.isInteger(maxD) || maxD < 1 || maxD > 30) fields.maxDays = "Enter 1 to 30 days.";
+    if (!Number.isInteger(minD) || minD < 1 || minD > MAX_RENTAL_DAYS) fields.minDays = `Enter 1 to ${MAX_RENTAL_DAYS} days.`;
+    if (!Number.isInteger(maxD) || maxD < 1 || maxD > MAX_RENTAL_DAYS) fields.maxDays = `Enter 1 to ${MAX_RENTAL_DAYS} days.`;
     else if (Number.isInteger(minD) && maxD < minD) fields.maxDays = "Maximum days must be at least minimum days.";
 
     let delivery: ListingPayload["delivery"] = null;
@@ -232,6 +234,9 @@ export function ListingForm({
         return;
       }
       setResult(outcome);
+    } catch {
+      // The action call itself failed (connection dropped, server restarting): say so, keep the form.
+      setResult({ error: "We couldn't save your listing just now. Check your connection, then try again." });
     } finally {
       setSubmitting(false);
     }

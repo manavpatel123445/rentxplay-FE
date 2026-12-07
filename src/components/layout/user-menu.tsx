@@ -7,15 +7,14 @@ import { LogOutForm } from "@/components/auth/log-out-form";
 import { cn } from "@/lib/cn";
 import { spring } from "@/lib/motion";
 
-const baseLinks = [
+const links = [
   { href: "/account", label: "Your account" },
   { href: "/bookings", label: "My bookings" },
   { href: "/lend", label: "Lend your gear" },
 ];
 
 /** Logged-in header control: the person's initial on a yellow disc, opening their account links. */
-export function UserMenu({ name, email, isAdmin = false }: { name: string; email: string; isAdmin?: boolean }) {
-  const links = isAdmin ? [...baseLinks, { href: "/admin", label: "Admin moderation" }] : baseLinks;
+export function UserMenu({ name, email }: { name: string; email: string }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);

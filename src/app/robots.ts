@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/account", "/admin", "/bookings", "/lend/new", "/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"],
+      disallow: ["/account", "/bookings", "/lend/new", "/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };

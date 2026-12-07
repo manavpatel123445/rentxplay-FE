@@ -24,14 +24,11 @@ import {
  * renders), and in Server Actions through `authedApi()`.
  */
 
-export type UserRole = "user" | "admin";
-
 export type SessionUser = {
   id: string;
   /** The person's name, or a friendly stand-in from their email until they add one. */
   name: string;
   email: string;
-  role: UserRole;
   phone?: string;
   emailVerified: boolean;
   phoneVerified: boolean;
@@ -63,7 +60,6 @@ export function parseUser(data: unknown): Omit<SessionUser, "signedInWith"> {
       id: data.id,
       name: name.slice(0, 60),
       email: data.email.slice(0, 254),
-      role: "role" in data && data.role === "admin" ? "admin" : "user",
       phone,
       emailVerified: "emailVerified" in data && data.emailVerified === true,
       phoneVerified: "phoneVerified" in data && data.phoneVerified === true,
@@ -117,12 +113,6 @@ export async function requireSession(nextPath: string): Promise<SessionUser> {
   return state.user;
 }
 
-/** Server-side guard for admin routes/actions. Redirects non-admins away; backend still enforces admin role. */
-export async function requireAdminSession(nextPath = "/admin"): Promise<SessionUser> {
-  const user = await requireSession(nextPath);
-  if (user.role !== "admin") redirect("/");
-  return user;
-}
 
 /**
  * Server Actions and Route Handlers only: cookies can't be set while a page renders. A session

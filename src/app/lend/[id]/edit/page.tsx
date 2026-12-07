@@ -41,7 +41,14 @@ export default function EditListingPage(props: PageProps<"/lend/[id]/edit">) {
 async function EditListingContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await requireSession(`/lend/${id}/edit`);
-  const [item, groups] = await Promise.all([getMyItem(id), listCategoryGroups()]);
+  const [{ item, error }, groups] = await Promise.all([getMyItem(id), listCategoryGroups()]);
+  if (error) {
+    return (
+      <p role="alert" className="rounded-card bg-booked-wash px-4 py-3 text-sm font-medium text-booked-ink">
+        {error} Wait a moment, then reload the page.
+      </p>
+    );
+  }
   if (!item) notFound();
   const { blocks, error: blocksError } = await listItemBlocks(item.id);
 

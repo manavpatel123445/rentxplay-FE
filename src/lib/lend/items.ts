@@ -111,13 +111,27 @@ export function parseOwnerItem(raw: unknown): OwnerItem | null {
   };
 }
 
+/** At most PAGE_SIZE × MAX_PAGES listings are read; a runaway cursor can't loop forever. */
+const PAGE_SIZE = 50;
+const MAX_PAGES = 20;
+
+/** Every listing of the logged-in owner, following the API's cursor across pages. */
 export async function listMyItems(): Promise<{ items: OwnerItem[]; error?: string }> {
   try {
-    const data = await authedApi("/me/items?limit=50", { busyRetries: 0 }, { refresh: "reuse" });
-    if (!isObject(data) || !Array.isArray(data.data)) {
-      return { items: [], error: "We couldn't load your listings just now." };
+    const items: OwnerItem[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const query = new URLSearchParams({ limit: String(PAGE_SIZE) });
+      if (cursor) query.set("cursor", cursor);
+      const data = await authedApi(`/me/items?${query}`, { busyRetries: 0 }, { refresh: "reuse" });
+      if (!isObject(data) || !Array.isArray(data.data)) {
+        return { items: [], error: "We couldn't load your listings just now." };
+      }
+      items.push(...data.data.flatMap((entry) => parseOwnerItem(entry) ?? []));
+      cursor = typeof data.nextCursor === "string" ? data.nextCursor : null;
+      if (!cursor) break;
     }
-    return { items: data.data.flatMap((entry) => parseOwnerItem(entry) ?? []) };
+    return { items };
   } catch (error) {
     if (isApiError(error, "UNAUTHENTICATED")) return { items: [], error: "Log in again to see your listings." };
     if (error instanceof ApiError) return { items: [], error: "We couldn't load your listings just now." };
@@ -125,9 +139,14 @@ export async function listMyItems(): Promise<{ items: OwnerItem[]; error?: strin
   }
 }
 
-export async function getMyItem(id: string): Promise<OwnerItem | null> {
-  const { items } = await listMyItems();
-  return items.find((item) => item.id === id || item.slug === id) ?? null;
+/**
+ * One of the owner's listings by id or slug. `item` is null only when they have no such listing;
+ * when the API can't answer, `error` is set instead, so the page doesn't call it "not found".
+ */
+export async function getMyItem(id: string): Promise<{ item: OwnerItem | null; error?: string }> {
+  const { items, error } = await listMyItems();
+  if (error) return { item: null, error };
+  return { item: items.find((item) => item.id === id || item.slug === id) ?? null };
 }
 
 export async function listItemBlocks(itemId: string): Promise<{ blocks: ItemBlock[]; error?: string }> {

@@ -247,6 +247,9 @@ export async function createBlockAction(_prev: BlockActionState, formData: FormD
   if (typeof itemId !== "string" || typeof from !== "string" || typeof to !== "string" || !from || !to) {
     return { error: "Pick both a start date and an end date." };
   }
+  const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+  if (!ISO_DATE.test(from) || !ISO_DATE.test(to)) return { error: "Pick the dates from the calendar." };
+  if (from > to) return { error: "The end date must be on or after the start date." };
 
   try {
     await authedApi(`/items/${encodeURIComponent(itemId)}/blocks`, {

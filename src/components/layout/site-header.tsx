@@ -43,7 +43,7 @@ export function SiteHeader() {
 
 async function HeaderAccount() {
   const user = await getSession();
-  if (user) return <UserMenu name={user.name} email={user.email} isAdmin={user.role === "admin"} />;
+  if (user) return <UserMenu name={user.name} email={user.email} />;
   return (
     <HideOnAuthPages>
       <div className="flex items-center gap-1">
