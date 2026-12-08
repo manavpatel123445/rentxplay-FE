@@ -4,7 +4,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { getSession } from "@/lib/auth/session";
 import { HeaderDates } from "./header-dates";
 import { HideOnAuthPages } from "./hide-on-auth-pages";
-import { NavLinks } from "./nav-links";
+import { NavLinks, NavLinksView } from "./nav-links";
 import { UserMenu } from "./user-menu";
 
 /** A small tag on a loop of string: the wordmark's glyph. */
@@ -26,11 +26,16 @@ export function SiteHeader() {
           <TagGlyph />
           GearLoop
         </Link>
-        <NavLinks />
+        {/* These read the address, which routes like /items/[id] only know at request time. */}
+        <Suspense fallback={<NavLinksView pathname="" />}>
+          <NavLinks />
+        </Suspense>
         <div className="flex items-center gap-3">
-          <HideOnAuthPages>
-            <HeaderDates />
-          </HideOnAuthPages>
+          <Suspense fallback={null}>
+            <HideOnAuthPages>
+              <HeaderDates />
+            </HideOnAuthPages>
+          </Suspense>
           {/* Reads the session cookie, so it streams in; the rest of the header is static. */}
           <Suspense fallback={<div aria-hidden className="h-10 w-24 animate-pulse rounded-full bg-plate sm:w-44" />}>
             <HeaderAccount />

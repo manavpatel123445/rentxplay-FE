@@ -67,8 +67,34 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Deploy on Cloudflare Workers
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The site runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare)
+(`wrangler.jsonc`, `open-next.config.ts`). Each Cloudflare Worker is connected to this repository
+in the dashboard (Workers & Pages → the Worker → Settings → Build):
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Setting | Value |
+| --- | --- |
+| Production branch | `dev` for the dev Worker (`staging`, `main` for the others) |
+| Build command | `npx opennextjs-cloudflare build` |
+| Deploy command | `npx opennextjs-cloudflare deploy` |
+| Build variables | `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, and `API_URL` to prerender pages with listings |
+
+Under Settings → Variables and Secrets, set `API_URL` (the API's public https address), `SITE_URL`
+(this site's https address), `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `MEDIA_ORIGIN` and `UPLOAD_ORIGIN` as
+variables, and `WEB_PROXY_SECRET` as a secret. `CLIENT_IP_HEADER` is set in `wrangler.jsonc`.
+
+To try the Worker locally: `npx opennextjs-cloudflare build`, put the variables in `.dev.vars`
+(git-ignored), then `npx wrangler dev`.
+
+Notes:
+
+- `@opennextjs/cloudflare` is pinned to the preview build of
+  [opennextjs-cloudflare#1318](https://github.com/opennextjs/opennextjs-cloudflare/pull/1318). The
+  released versions hang on every page that uses Cache Components. Switch back to a release once
+  that fix ships.
+- There is no persistent cache yet (R2 isn't enabled on the account), so every page renders on
+  request and `"use cache"` data lasts one request. Once R2 is on, add an R2 bucket binding and
+  `r2IncrementalCache` (see the comment in `open-next.config.ts`).
+- On Workers, unknown items show the not-found page (with `noindex`) but return status 200: the page
+  starts streaming before the item is looked up.

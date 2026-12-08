@@ -1,0 +1,35 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Deployed with OpenNext: `npm run deploy` (opennextjs-cloudflare build + deploy).
+	"main": ".open-next/worker.js",
+	"name": "rentxplay-fe",
+	"compatibility_date": "2026-12-03",
+	// fetch_redirect_error: src/lib/api/client.ts calls the API with redirect: "error".
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public", "fetch_redirect_error"],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"services": [
+		{
+			// Self-reference service binding; the service name must match the worker name.
+			// See https://opennext.js.org/cloudflare/caching
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "rentxplay-fe"
+		}
+	],
+	"images": {
+		// next/image optimisation. See https://opennext.js.org/cloudflare/howtos/image
+		"binding": "IMAGES"
+	},
+	"observability": {
+		"enabled": true
+	},
+	"vars": {
+		// Cloudflare sets this header itself; visitors can't forge it. See visitorIp() in src/lib/api/client.ts.
+		"CLIENT_IP_HEADER": "cf-connecting-ip"
+	},
+	// Keep the variables set in the Cloudflare dashboard (API_URL, SITE_URL, MEDIA_ORIGIN,
+	// UPLOAD_ORIGIN, NEXT_PUBLIC_GOOGLE_CLIENT_ID) when deploying. WEB_PROXY_SECRET is a secret. See README.
+	"keep_vars": true
+}

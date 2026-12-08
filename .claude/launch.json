@@ -36,6 +36,17 @@
         "cd ../GearLoop-Admin && exec npm run dev"
       ],
       "port": 3002
+    },
+    {
+      "name": "gearloop-cf",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "wrangler",
+        "dev",
+        "--port",
+        "8787"
+      ],
+      "port": 8787
     }
   ]
 }

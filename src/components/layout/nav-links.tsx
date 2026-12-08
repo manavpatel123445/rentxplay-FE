@@ -7,7 +7,11 @@ import { headerItems, isActive, navItems } from "./nav-items";
 
 /** Desktop header links. The current tab is underlined like a ruled entry. */
 export function NavLinks() {
-  const pathname = usePathname();
+  return <NavLinksView pathname={usePathname()} />;
+}
+
+/** The header links with no tab marked: the fallback while the address isn't known yet. */
+export function NavLinksView({ pathname }: { pathname: string }) {
   return (
     <nav aria-label="Main" className="hidden items-center gap-6 md:flex">
       {headerItems.map((item) => {

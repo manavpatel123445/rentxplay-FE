@@ -58,7 +58,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <MotionProvider>{children}</MotionProvider>
         </main>
         <SiteFooter />
-        <TabBar />
+        {/* Reads the address: streams in on routes that only know it at request time. */}
+        <Suspense fallback={null}>
+          <TabBar />
+        </Suspense>
       </body>
     </html>
   );
