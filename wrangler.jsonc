@@ -29,6 +29,17 @@
 		// Cloudflare sets this header itself; visitors can't forge it. See visitorIp() in src/lib/api/client.ts.
 		"CLIENT_IP_HEADER": "cf-connecting-ip"
 	},
+	// Preview builds of non-production branches (dev). Previews don't inherit top-level vars or bindings,
+	// and can't use service bindings, so WORKER_SELF_REFERENCE is left out (it only serves the cache,
+	// which is off). Dev's API_URL, SITE_URL etc. are set on the dashboard's "Previews Base" tab.
+	"previews": {
+		"vars": {
+			"CLIENT_IP_HEADER": "cf-connecting-ip"
+		},
+		"images": {
+			"binding": "IMAGES"
+		}
+	},
 	// Keep the variables set in the Cloudflare dashboard (API_URL, SITE_URL, MEDIA_ORIGIN,
 	// UPLOAD_ORIGIN, NEXT_PUBLIC_GOOGLE_CLIENT_ID) when deploying. WEB_PROXY_SECRET is a secret. See README.
 	"keep_vars": true
