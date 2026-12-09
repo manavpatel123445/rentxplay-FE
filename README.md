@@ -98,3 +98,7 @@ Notes:
   `r2IncrementalCache` (see the comment in `open-next.config.ts`).
 - On Workers, unknown items show the not-found page (with `noindex`) but return status 200: the page
   starts streaming before the item is looked up.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
