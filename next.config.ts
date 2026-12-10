@@ -82,7 +82,7 @@ function makeConfig(isDev: boolean): NextConfig {
         { source: "/:path*", headers: securityHeaders },
         // Emailed links and OAuth callbacks carry one-time codes/tokens in the address: never send
         // them on in a Referer.
-        ...["/reset-password", "/verify-email", "/auth/:path*"].map((source) => ({
+        ...["/reset-password", "/verify-email", "/finish-signup", "/auth/:path*"].map((source) => ({
           source,
           headers: [
             { key: "Referrer-Policy", value: "no-referrer" },

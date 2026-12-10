@@ -33,6 +33,8 @@ export function validateLogin(input: { email: string; password: string }): Field
   const email = checkEmail(input.email);
   if (email) errors.email = email;
   if (!input.password) errors.password = "Enter your password.";
+  // Sign-up never allows more, so it can't be anyone's password (the API refuses it the same way).
+  else if (new TextEncoder().encode(input.password).length > PASSWORD_MAX) errors.password = "That email and password don't match.";
   return errors;
 }
 

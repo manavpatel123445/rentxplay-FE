@@ -18,12 +18,14 @@ import {
 /** What a form gets back when it can't go through. Passwords are never sent back. */
 export type AuthFormState = {
   errors?: FieldErrors;
+  /** Sign-up only: the API took it and emailed the address (the same answer for every email). */
+  sent?: boolean;
   /** Not about one field: the request itself failed. */
   formError?: string;
   values?: { email?: string };
 };
 
-const GOOGLE_HINT = "Signed up with Google? Use Continue with Google.";
+const GOOGLE_HINT = "Signed up with Google? Use Continue with Google. Just signed up? Open the link we emailed you first.";
 
 function text(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -65,26 +67,27 @@ export async function logIn(_prev: AuthFormState, formData: FormData): Promise<A
   redirect(safeNext(formData.get("next")));
 }
 
+/**
+ * Email-first sign-up: the API answers the same 202 for every email and emails the address. A new
+ * address gets a "finish signing up" link (/finish-signup); one that already has an account gets a
+ * note saying so. So the form never says whether an email is registered, and no account exists
+ * until the link is opened from the inbox. Mobile number + OTP (S05, FR-02) come later.
+ */
 export async function signUp(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const email = normaliseEmail(text(formData, "email"));
   const password = text(formData, "password");
   const errors = validateSignup({ email, password });
   if (Object.keys(errors).length) return { errors, values: { email } };
 
-  // Mobile number + OTP (S05, FR-02) come later, before the first booking.
   try {
-    const session = parseSession(await api("/auth/signup", { body: { email, password, client: "mobile" } }));
-    await startSession(session.tokens, "password");
+    await api("/auth/signup", { body: { email, password } });
   } catch (error) {
-    if (isApiError(error, "EMAIL_TAKEN")) {
-      return { errors: { email: "There's already an account with this email. Log in instead." }, values: { email } };
-    }
     if (isApiError(error, "VALIDATION_FAILED") && Object.keys(fieldErrors(error)).length) {
       return { errors: fieldErrors(error), values: { email } };
     }
     return { formError: commonMessage(error), values: { email } };
   }
-  redirect(safeNext(formData.get("next")));
+  return { sent: true, values: { email } };
 }
 
 /** Ends the session at the API too (so its refresh token stops working), then here. */

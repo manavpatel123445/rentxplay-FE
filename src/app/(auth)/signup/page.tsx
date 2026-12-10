@@ -36,7 +36,7 @@ async function Gate({ searchParams }: { searchParams: PageProps<"/signup">["sear
     <>
       {reason && <LoginReasonNote reason={reason} mode="signup" />}
       <GoogleButton next={next} mode="signup" off={Boolean(jar.get(GOOGLE_OFF_COOKIE))} />
-      <SignupForm next={next} />
+      <SignupForm />
     </>
   );
 }

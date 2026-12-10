@@ -4,12 +4,12 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ApiError, api, authedApi, isApiError } from "@/lib/api/client";
 import { NOTICE_COOKIE, cookieOptions } from "./cookies";
-import { commonMessage } from "./responses";
-import { endSession } from "./session";
+import { commonMessage, parseSession } from "./responses";
+import { endSession, startSession } from "./session";
 import { checkEmail, isLinkToken, normaliseEmail, validateNewPassword } from "./validate";
 
 /**
- * Forgot password, reset password and email verification (PRD FR-01). Like the other auth calls,
+ * Finishing a sign-up, forgot password, reset password and email verification (PRD FR-01). Like the other auth calls,
  * these run on this server and call the API with WEB_PROXY_SECRET; the browser never calls the API.
  * Link tokens are never logged.
  */
@@ -87,6 +87,42 @@ export async function resetPassword(_prev: ResetState, formData: FormData): Prom
   await endSession();
   (await cookies()).set(NOTICE_COOKIE, "password-changed", cookieOptions(5 * 60));
   redirect("/login");
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+
+export type FinishSignupState = {
+  error?: string;
+  formError?: string;
+  /** The link has expired, was used or replaced, or is incomplete: sign up again (or log in). */
+  linkError?: string;
+};
+
+/**
+ * POST /auth/signup/confirm: the "finish signing up" link plus the password chosen at sign-up. The
+ * API makes the account (its email already verified) and answers with a session, like log-in.
+ */
+export async function finishSignup(_prev: FinishSignupState, formData: FormData): Promise<FinishSignupState> {
+  const token = formData.get("token");
+  if (!isLinkToken(token)) return { linkError: "This link is incomplete. Open it again from the email." };
+  const password = text(formData, "password");
+  if (!password) return { error: "Enter the password you chose." };
+
+  try {
+    const session = parseSession(await api("/auth/signup/confirm", { body: { token, password, client: "mobile" } }));
+    await startSession(session.tokens, "password");
+  } catch (error) {
+    if (isApiError(error, "INVALID_LINK")) return { linkError: "This link has expired or was already used." };
+    const linkError = linkErrorOf(error);
+    if (linkError) return { linkError };
+    if (isApiError(error) && (error.code === "INVALID_CREDENTIALS" || error.code === "VALIDATION_FAILED") && error.fields?.password) {
+      return { error: error.fields.password };
+    }
+    return { formError: messageOf(error) };
+  }
+
+  (await cookies()).set(NOTICE_COOKIE, "signed-up", cookieOptions(5 * 60));
+  redirect("/");
 }
 
 /* ---------------------------------------------------------------------------------------------- */

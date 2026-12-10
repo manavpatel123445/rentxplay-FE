@@ -31,13 +31,13 @@ CI (`.github/workflows/ci.yml`) runs `next typegen`, lint, `tsc` and `build` on 
 
 ```
 src/app/            routes: Home, /search, /rent/[category] (category landing pages), /items/[id], /account, (auth)/login + /signup,
-                    (auth-help)/forgot-password, /reset-password, /verify-email (emailed links),
+                    (auth-help)/forgot-password, /reset-password, /verify-email, /finish-signup (emailed links),
                     error.tsx, global-error.tsx, not-found.tsx, /bookings (empty state), /lend (owner photo guide)
 src/components/ui/  generic pieces (Button, Badge, icons)
 src/components/<feature>/  feature components (home, items, search, auth, layout, motion)
 src/lib/            types, catalogue (city + categories), pricing rules, dates, formatting
 src/lib/auth/       validate.ts (pure rules), session.ts (getSession via API), cookies.ts, actions.ts (server actions),
-                    email-link-actions.ts (forgot/reset password, verify email, resend)
+                    email-link-actions.ts (finish sign-up, forgot/reset password, verify email, resend)
 src/lib/api/        client.ts: the only way the server calls the API
 src/lib/data/       Data Access Layer: cached ("use cache" + cacheTag) reads; pages get items only from here
 docs/               PRD, flows, HLD, glossary, ADRs
